@@ -1,0 +1,61 @@
+# iX HUD ve ön gösterge
+
+iDrive 8 / MGU21 için HUD ve ön gösterge widget'ında araç hız sinyalini ve varsa
+sinyal yönlerini gösteren uygulama. Vites ve batarya kullanılmaz; simülasyon
+verisi üretilmez. İki görünüm de ilk kurulumda kapalıdır.
+
+**Araçta doğrulanmadı:** hız, BMW'nin hız göstergesi değil, araçtan gelen
+`speedVehicleCentreOfGravity` sinyalinin bir uygulama yorumudur. Ölçeği ve sinyal
+okları iX'te doğrulanmamıştır. 400 km/h üzerindeki, geçersiz veya iki saniyeden
+eski hız `--` olur;
+sinyal değeri eskidiğinde oklar kaldırılır. Sinyal olayı yalnızca değişimde
+geliyorsa iki saniyeden uzun yanık kalan ok erken kaybolabilir. BMW'nin kendi
+göstergelerini ve uyarılarını esas alın; sadece park halinde inceleyin.
+
+HUD/ön gösterge katmanları BMW içeriğiyle çakışabilir veya başka bir içeriğin
+yerini alabilir. Ön gösterge görünümü `widget` hedefini kullanır ve aracın widget
+menüsünden seçilmesi gerekebilir. Çalışması, konumu ve varsayılan BMW
+görünümlerinin davranışı bu araçta doğrulanmamıştır. Uygulama süreci
+sonlandığında katmanları bırakır. Herhangi bir CarPlay yaması,
+kodlama veya otomatik servis yeniden başlatma yapmaz.
+
+iDrive 8'de `widget` tüm kadranı değiştirmez; görünür alan araç düzenine göre
+ortada sınırlanır. `cluster-render` iDrive 8'de tam ekran `panel` hedefi
+sunmuyor: [iDrive 8 hedefleri](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render#idrive-8).
+Uygulamanın ayarlarında orta widget için **Sade** veya **Mavi / kirmizi**
+teması seçilebilir. Renkli çizgiler dekoratiftir; devir, güç veya başka bir
+araç değeri temsil etmez. HUD temadan etkilenmez.
+
+## Paketleme
+
+Yerel bir [idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps)
+checkout'u ve Python 3 ile Node.js gereklidir:
+
+```sh
+node apps/ix-hud/tests/test.js
+node apps/ix-hud/tests/test-main.js
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.1.2
+```
+
+`.local/ix-hud-0.1.2/sayka_ix_display@0.1.2.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
+Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
+veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi
+bağımlılıklarının lisansları dağıtımda korunmalıdır.
+
+Store'un USB kaynağı için bu iki dosya USB bellekte `mgu-repo/ix-hud/`
+klasörüne kopyalanabilir; Store'un **USB** sayfası bu katalogları okur.
+Eski sürüm arşivlerini kopyalamayın.
+Katalog `cluster-render` 0.8.0 veya üstünü bağımlılık olarak belirtir; Store
+kurulum sırasında bu aracı da önerebilir. Renderer kurulumu ve yeniden
+başlatılmasının etkileri ayrıca değerlendirilmelidir.
+Alternatif olarak paket bir GitHub Release varlığı olarak yayımlanıp o deponun
+`owner/repo` kaynağı **Releases** olarak eklenebilir. Yalnızca paket
+oluşturmak yayınlamak değildir. [Cluster renderer](https://github.com/robertnisipeanu/idrive-apps)
+ayrıca gerekir; uygulama kurulumunu veya renderer kurulumunu otomatik yapmaz.
+Renderer'ın belgeleri iDrive 8'de servisi durdurmanın veya yeniden başlatmanın
+etkisini bilinmiyor olarak belirtir; elle yeniden başlatmayın.
+
+İlk gerçek araç kurulumundan önce yazılım sürümü, yedek, güç koşulları ve
+renderer uyumluluğu kontrol edilmelidir. Sorun veya uyarı çıkarsa uygulamayı
+güvenli koşullarda kapatın; çalıştığı varsayılmamalıdır.

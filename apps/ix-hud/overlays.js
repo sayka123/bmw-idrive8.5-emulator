@@ -1,0 +1,179 @@
+'use strict';
+
+const { displayedSpeed, displayedIndicators, targetSizes } = require('./logic');
+
+function OverlayController(options) {
+    this.Client = options.Client;
+    this.Canvas = options.Canvas;
+    this.log = options.log;
+    this.onStatus = options.onStatus || function () {};
+    this.clock = options.clock;
+    this.client = null;
+    this.layers = {};
+    this.targets = {};
+    this.enabled = { hud: false, widget: false };
+    this.sample = null;
+    this.indicators = null;
+    this.theme = 'minimal';
+    this.lastText = null;
+}
+
+OverlayController.prototype.setEnabled = function (hud, widget) {
+    this.enabled = { hud: !!hud, widget: !!widget };
+    if (!hud && !widget) {
+        this.stop();
+        return;
+    }
+    if (!this.client) {
+        const cr = this.client = new this.Client('sayka_ix_display');
+        this.onStatus('Renderer baglantisi bekleniyor');
+        cr.on('ready', () => {
+            if (cr !== this.client) return;
+            if (cr.backend !== 'id8') {
+                this.log.warn('Gosterge: yalnizca iDrive 8 desteklenir; gorunum acilmadi.');
+                this.onStatus('Renderer iDrive 8 degil; gorunum kapali');
+                this.stop();
+                return;
+            }
+            this.targets = targetSizes(cr.targets);
+            this.onStatus('Renderer bagli; gorunum onayi bekleniyor');
+            this.sync();
+        });
+        cr.on('disconnected', () => {
+            if (cr !== this.client) return;
+            Object.keys(this.layers).forEach((target) => cr.drop(this.layers[target]));
+            this.layers = {};
+            this.targets = {};
+            this.lastText = null;
+            this.log.warn('Gosterge: cluster-render baglantisi kesildi.');
+            this.onStatus('Renderer baglantisi kesildi; yeniden baglaniyor');
+        });
+        cr.on('refused', (op, ref, reason) => {
+            if (cr !== this.client) return;
+            this.log.warn('Gosterge reddedildi: ' + op + ' ' + ref + ' ' + reason);
+            this.onStatus('Renderer istegi reddetti; logu kontrol edin');
+        });
+        cr.on('layer', (ref, state, reason) => {
+            if (cr !== this.client) return;
+            if (state === 'error') {
+                this.log.warn('Gosterge katmani ' + ref + ': ' + (reason || state));
+                this.onStatus('Gosterge katmani hatasi; logu kontrol edin');
+            }
+        });
+        cr.on('target', (name, state, holder, reason, guideDisabled, disabled) => {
+            if (cr !== this.client || !this.enabled[name]) return;
+            if (disabled) this.log.warn('Gosterge hedefi kapali: ' + name + ' ' + (reason || ''));
+            this.onStatus('Hedef ' + name + ': ' + (disabled ? 'kapali' : state));
+        });
+        cr.connect();
+    } else if (this.client.ready) this.sync();
+};
+
+OverlayController.prototype.setSpeed = function (value, now) {
+    this.sample = value === null ? null : { value: value, time: now };
+};
+
+OverlayController.prototype.setIndicators = function (value, now) {
+    this.indicators = value === null ? null : { value: value, time: now };
+};
+
+OverlayController.prototype.setTheme = function (theme) {
+    const selected = theme === 'sport' ? 'sport' : 'minimal';
+    if (this.theme !== selected) {
+        this.theme = selected;
+        this.lastText = null;
+        this.render();
+    }
+};
+
+OverlayController.prototype.sync = function () {
+    const cr = this.client;
+    if (!cr || !cr.ready) return;
+    ['hud', 'widget'].forEach((target) => {
+        if ((!this.enabled[target] || !this.targets[target]) && this.layers[target]) {
+            cr.drop(this.layers[target]);
+            delete this.layers[target];
+        }
+        if (!this.enabled[target] || this.layers[target]) return;
+        const size = this.targets[target];
+        if (!size) {
+            this.log.warn('Gosterge hedefi bulunamadi: ' + target);
+            this.onStatus('Gosterge hedefi bulunamadi: ' + target);
+            return;
+        }
+        const w = Math.min(size.w, target === 'hud' ? 260 : 320);
+        const h = Math.min(size.h, target === 'hud' ? 96 : 128);
+        const x = Math.round((size.w - w) / 2);
+        const y = target === 'hud' ? Math.round((size.h - h) / 2) : Math.round((size.h - h) / 2);
+        const ref = cr.image({ target: target, klass: 'overlay', x: x, y: y, w: w, h: h,
+            iw: w, ih: h, fps: 2, contend: 0, yield: 1 });
+        if (!ref) {
+            this.log.warn('Gosterge katmani olusturulamadi: ' + target);
+            this.onStatus('Gosterge katmani olusturulamadi: ' + target);
+            return;
+        }
+        this.layers[target] = ref;
+    });
+    this.lastText = null;
+    this.render();
+};
+
+OverlayController.prototype.render = function () {
+    const cr = this.client;
+    if (!cr || !cr.ready) return;
+    const now = this.clock();
+    const text = displayedSpeed(this.sample, now);
+    const indicators = displayedIndicators(this.indicators, now);
+    const key = text + ':' + indicators + ':' + this.theme;
+    if (key === this.lastText) return;
+    this.lastText = key;
+    Object.keys(this.layers).forEach((target) => {
+        const size = this.targets[target];
+        const w = Math.min(size.w, target === 'hud' ? 260 : 320);
+        const h = Math.min(size.h, target === 'hud' ? 96 : 128);
+        const canvas = new this.Canvas(w, h);
+        canvas.clear([0, 0, 0, 0]);
+        if (target === 'widget' && this.theme === 'sport') {
+            const sx = w / 320, sy = h / 128;
+            canvas.polyline([[66 * sx, 16 * sy], [36 * sx, 16 * sy], [12 * sx, 64 * sy],
+                [36 * sx, 112 * sy], [66 * sx, 112 * sy]], 3 * sx, '#368bd1');
+            canvas.polyline([[254 * sx, 16 * sy], [284 * sx, 16 * sy], [308 * sx, 64 * sy],
+                [284 * sx, 112 * sy], [254 * sx, 112 * sy]], 3 * sx, '#dd394f');
+            canvas.text('HIZ', w / 2, 31 * sy, 16 * sy, '#ffffff', { literal: true, align: 'center' });
+            canvas.text(text, w / 2, 88 * sy, 50 * sy, '#ffffff',
+                { literal: true, font: 'num', align: 'center' });
+            canvas.text('km/h', w / 2, 110 * sy, 15 * sy, '#ffffff', { literal: true, align: 'center' });
+            if (indicators === 'left' || indicators === 'both')
+                canvas.text('<', 60 * sx, 35 * sy, 20 * sy, '#53e084', { literal: true });
+            if (indicators === 'right' || indicators === 'both')
+                canvas.text('>', 245 * sx, 35 * sy, 20 * sy, '#53e084', { literal: true });
+        } else {
+            canvas.text('HIZ', 14, 24, 16, '#ffffff', { literal: true });
+            canvas.text(text, 14, h - 15, target === 'hud' ? 45 : 64, '#ffffff', { literal: true, font: 'num' });
+            canvas.text('km/h', w - 12, h - 16, 16, '#ffffff', { literal: true, align: 'right' });
+            if (indicators === 'left' || indicators === 'both')
+                canvas.text('<', w - 76, 26, 22, '#53e084', { literal: true });
+            if (indicators === 'right' || indicators === 'both')
+                canvas.text('>', w - 35, 26, 22, '#53e084', { literal: true });
+        }
+        const pixels = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
+        if (!cr.pixels(this.layers[target], null, pixels)) {
+            this.log.warn('Gosterge resmi gonderilemedi: ' + target);
+            this.onStatus('Gosterge resmi gonderilemedi: ' + target);
+            this.lastText = null;
+        }
+    });
+};
+
+OverlayController.prototype.stop = function () {
+    if (this.client) {
+        Object.keys(this.layers).forEach((target) => this.client.drop(this.layers[target]));
+        this.client.close();
+    }
+    this.client = null;
+    this.layers = {};
+    this.targets = {};
+    this.lastText = null;
+};
+
+module.exports = OverlayController;

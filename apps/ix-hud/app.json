@@ -1,0 +1,33 @@
+{
+  "id": "sayka_ix_display",
+  "title": "iX HUD ve Gosterge",
+  "description": "Deneysel iDrive 8 HUD ve on gosterge gorunumleri",
+  "version": "0.1.2",
+  "vendor": "sayka",
+  "loggingId": "IXHD",
+  "iconGlyph": "gforce",
+  "mguHmi": ["ID8"],
+  "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.body.Light": {
+      "_optional": "Sinyal oklari",
+      "StatusFunctionsIndicators": "s"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "iX HUD ve Gosterge",
+      "buttons": [["BTN_SETTINGS", "Ayarlar"]]
+    }
+  ],
+  "settings": [
+    {"key": "hud", "label": "HUD (deneysel)", "type": "bool", "default": false},
+    {"key": "cluster", "label": "On gosterge widget (deneysel)", "type": "bool", "default": false},
+    {"key": "theme", "label": "On gosterge temasi", "type": "choice", "default": "minimal",
+     "options": [["minimal", "Sade"], ["sport", "Mavi / kirmizi"]]}
+  ]
+}
