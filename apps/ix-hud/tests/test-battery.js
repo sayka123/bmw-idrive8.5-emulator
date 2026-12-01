@@ -87,6 +87,21 @@ async function run() {
     pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
     await fourth;
     assert.strictEqual(samples[samples.length - 1], null);
+    const errors = [];
+    const failed = new Battery({ signals: { watch: () => Promise.resolve({ error: 'unavailable' }) },
+        Link, clock: () => now, conditionOf: (v) => v,
+        log: { warn: () => {} }, onSample: () => {}, onError: (s) => errors.push(s) });
+    failed.setEnabled(true);
+    await failed.initializing;
+    assert.ok(errors[0].includes('yeniden baslatin'));
+    class FailedLink extends Link {
+        init() { this.error = 'setup failed'; return Promise.resolve(this); }
+    }
+    const failedLink = new Battery({ signals, Link: FailedLink, clock: () => now, conditionOf: (v) => v,
+        log: { warn: () => {} }, onSample: () => {}, onError: (s) => errors.push(s) });
+    failedLink.setEnabled(true);
+    await failedLink.initializing;
+    assert.strictEqual(errors.length, 2);
     console.log('HV battery read-only and freshness behavior: OK');
 }
 run().catch((error) => { console.error(error); process.exitCode = 1; });

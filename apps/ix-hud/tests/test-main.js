@@ -12,6 +12,7 @@ let onChange;
 let started;
 let overlay;
 let exit;
+let screenRender;
 class Overlay {
     constructor() { overlay = this; this.client = { ready: true, backend: 'id8' }; this.layers = { hud: 1 }; }
     setEnabled(hud, cluster) { this.enabled = [hud, cluster]; }
@@ -43,7 +44,7 @@ const ctx = {
         return Promise.resolve({});
     } },
     canvas: () => canvas,
-    loop: () => {}
+    loop: (name, fps, fn) => { screenRender = fn; }
 };
 const dependencies = {
     './kit/mgu': { run: (app) => { started = app.start(ctx); } },
@@ -66,7 +67,7 @@ const context = {
     console
 };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../main.js'), 'utf8'), context);
-started.then(() => {
+started.then(async () => {
     assert.ok(drawnText.includes('iX40 HUD'));
     const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '../app.json'), 'utf8'));
     assert.strictEqual(spec.title, 'iX40 HUD');
@@ -87,6 +88,9 @@ started.then(() => {
     assert.strictEqual(overlay.batteryEnabled, true);
     battery.options.onSample({ value: 82, time: 10000 });
     assert.strictEqual(overlay.battery.value, 82);
+    battery.options.onError('Batarya servisi baslatilamadi');
+    await screenRender();
+    assert.ok(drawnText.includes('Batarya servisi baslatilamadi'));
     settings.theme = 'sport';
     settings.hudSize = 'compact';
     settings.hudStyle = 'classic';

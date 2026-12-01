@@ -24,7 +24,8 @@ gösterilir. Bu okuma 12 V batarya değil, yüksek voltaj bataryası içindir;
 araçtaki resmi şarj yüzdesiyle aynı olduğu ve iX üzerinde çalıştığı
 doğrulanmamıştır. Tanılama okuması diğer tanılama işlemleriyle çakışabilir;
 sorun görülürse ayarı kapatın. Araç durumu veya tanılama servisi yoksa
-batarya okunmaz. Araçta gecikmiş yanıt ihtimali tamamen giderilemez.
+batarya okunmaz. Başlatma hatası ana ekranda bildirilir; uygulamanın yeniden
+başlatılması gerekebilir. Araçta gecikmiş yanıt ihtimali tamamen giderilemez.
 
 HUD/ön gösterge katmanları BMW içeriğiyle çakışabilir veya başka bir içeriğin
 yerini alabilir. Ön gösterge görünümü `widget` hedefini kullanır ve aracın widget
@@ -46,7 +47,8 @@ araç değeri temsil etmez. HUD için **i7 esintili**, **Modern** veya **Klasik*
 görünüm seçilebilir. i7 esintili seçenek, BMW i7'nin sade bilgi sunumundan
 esinlenen özgün bir yerleşimdir; BMW'nin HUD yazılımı, varlıkları, navigasyonu
 veya sürüş destek uyarıları değildir ve orijinal görüntünün birebir kopyası
-olduğu iddia edilmez. [BMW i7 ve iDrive 8](https://www.press.bmwgroup.com/middle-east/article/detail/T0403219EN/the-new-bmw-7-series),
+olduğu iddia edilmez. Referans görseldeki şeritler, öndeki araç, hız sınırı ve
+rota işaretleri doğrulanmış veri olmadan çizilmez. [BMW i7 ve iDrive 8](https://www.press.bmwgroup.com/middle-east/article/detail/T0403219EN/the-new-bmw-7-series),
 [i7 ekranları ve sade görünüm](https://www.hmi.gallery/hmi/bmw-i7-interface-design).
 HUD boyutu ayarından
 standart veya daha küçük **Kompakt** görünüm seçilebilir; bu bir güvenli bölge
@@ -78,10 +80,10 @@ node apps/ix-hud/tests/test-main.js
 node apps/ix-hud/tests/test-battery.js
 node apps/ix-hud/tests/test-battery-protocol.js /path/to/idrive7-apps/kit/runtime/readonly-diag.js
 node apps/ix-hud/tests/test-hud-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
-python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.2
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.3
 ```
 
-`.local/ix-hud-0.2.2/sayka_ix_display@0.2.2.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+`.local/ix-hud-0.2.3/sayka_ix_display@0.2.3.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
 yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
 Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
 veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi

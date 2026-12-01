@@ -20,13 +20,15 @@ mgu.run({
         let sample = null;
         let indicatorSample = null;
         let batterySample = null;
+        let batteryError = '';
         let status = 'HUD ve on gosterge kapali';
         const battery = new Battery({ signals: ctx.signals, log: log, clock: monotonicMs,
             conditionOf: Car.conditionOf, Link: ReadOnlyDiag,
             onSample: (value) => {
                 batterySample = value;
                 if (overlay) overlay.setBattery(value);
-            } });
+            },
+            onError: (message) => { batteryError = message; } });
 
         function configureBattery() {
             const client = overlay && overlay.client;
@@ -103,6 +105,8 @@ mgu.run({
             c.text('HIZ: ' + displayedSpeed(sample, monotonicMs()) + ' km/h', 48, 185, 52, '#ffffff', { literal: true });
             if (settings.get('battery') === true)
                 c.text('HV BATARYA: ' + displayedBattery(batterySample, monotonicMs()) + ' %', 600, 185, 36, '#ffffff', { literal: true });
+            if (settings.get('battery') === true && batteryError)
+                c.text(batteryError, 600, 225, 22, '#ffffff', { literal: true });
             c.text(status, 48, 265, 26, '#ffffff', { literal: true });
             c.text('Deneysel: yalnizca park halinde test edin.', 48, 340, 26, '#ffffff', { literal: true });
             c.text('BMW gostergeleri ve uyarilari esas alin.', 48, 390, 26, '#ffffff', { literal: true });

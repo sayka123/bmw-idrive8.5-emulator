@@ -20,6 +20,7 @@ class Battery {
         this.conditionOf = options.conditionOf;
         this.Link = options.Link;
         this.onSample = options.onSample;
+        this.onError = options.onError || function () {};
         this.enabled = false;
         this.generation = 0;
         this.condition = undefined;
@@ -63,8 +64,10 @@ class Battery {
             this.link = link;
             if (subscription.error) this.log.warn('Batarya arac durumu: ' + subscription.error);
             if (link.error) this.log.warn('Batarya tanilama: ' + link.error);
+            if (subscription.error || link.error) this.onError('Batarya servisi baslatilamadi; uygulamayi yeniden baslatin');
         }).catch((e) => {
             this.log.warn('Batarya baslatilamadi: ' + (e.message || e));
+            this.onError('Batarya servisi baslatilamadi; uygulamayi yeniden baslatin');
         }).then(() => { this.initializing = null; });
     }
 

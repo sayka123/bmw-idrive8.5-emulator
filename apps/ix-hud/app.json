@@ -2,7 +2,7 @@
   "id": "sayka_ix_display",
   "title": "iX40 HUD",
   "description": "Deneysel iDrive 8 HUD ve on gosterge gorunumleri",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "vendor": "sayka",
   "loggingId": "IXHD",
   "iconGlyph": "gforce",

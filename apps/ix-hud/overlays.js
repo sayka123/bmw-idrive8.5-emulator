@@ -203,9 +203,10 @@ OverlayController.prototype.render = function () {
             if (indicators === 'right' || indicators === 'both')
                 canvas.text('>', w - 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true, align: 'right' });
             if (this.hudSpeed) {
-                canvas.text(text, w / 2, 72 * sy, 48 * sy, '#ffffff',
-                    { literal: true, font: 'num', align: 'center' });
-                canvas.text('km/h', w / 2, 90 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
+                canvas.polyline([[32 * sx, 33 * sy], [228 * sx, 33 * sy]], 1 * sy, '#a4b8c5');
+                canvas.text(text, 130 * sx, 78 * sy, 48 * sy, '#ffffff',
+                    { literal: true, font: 'num', align: 'right' });
+                canvas.text('km/h', 140 * sx, 78 * sy, 13 * sy, '#ffffff', { literal: true });
             }
         } else if (target === 'hud' && this.hudStyle === 'modern') {
             const sx = w / 260, sy = h / 96;
