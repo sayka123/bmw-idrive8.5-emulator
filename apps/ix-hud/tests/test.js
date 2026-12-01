@@ -28,6 +28,12 @@ assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'un
 assert.strictEqual(logic.displayedIndicators({ value: 'left', time: 1000 }, 3001), null);
 assert.strictEqual(logic.displayedIndicators({ value: 'left', time: 1000 }, NaN), null);
 assert.strictEqual(logic.displayedIndicators({ value: 'invalid', time: 1000 }, 1000), null);
+assert.strictEqual(logic.driveReady({ value: 10, time: 1000 }, 61000), true);
+assert.strictEqual(logic.driveReady({ value: 10, time: 1000 }, 61001), false);
+assert.strictEqual(logic.driveReady({ value: 10, time: 1000 }, 999), false);
+assert.strictEqual(logic.driveReady({ value: 7, time: 1000 }, 1000), false);
+assert.strictEqual(logic.driveReady({ value: 11, time: 1000 }, 1000), false);
+assert.strictEqual(logic.driveReady(null, 1000), false);
 assert.deepStrictEqual(logic.targetSizes('map:874x749,hud:353x203,widget:2240x896'),
     { hud: { w: 353, h: 203 }, widget: { w: 2240, h: 896 } });
 

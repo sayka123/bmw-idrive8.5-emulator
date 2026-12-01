@@ -27,6 +27,7 @@ class RecordingCanvas extends Canvas {
 
 const settings = { hud: true, cluster: true, battery: true };
 let start, render, battery, lastCanvas;
+let now = 10000;
 const callbacks = {};
 class Overlay {
     constructor(options) {
@@ -63,7 +64,7 @@ const dependencies = {
     './kit/mgu': { run: (app) => { start = app.start(ctx); } },
     './kit/canvas': { Canvas },
     './kit/record': record,
-    './kit/car': { conditionOf() {} },
+    './kit/car': { conditionOf: (value) => value },
     './kit/readonly-diag': { ReadOnlyDiag: function () {} },
     './battery': { Battery },
     './logic': logic,
@@ -77,7 +78,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../main.js'), 'utf8'), 
         if (!Object.prototype.hasOwnProperty.call(dependencies, name)) throw new Error('Unexpected dependency ' + name);
         return dependencies[name];
     },
-    process: { hrtime: () => [10, 0], on() {}, env: environment },
+    process: { hrtime: () => [Math.floor(now / 1000), (now % 1000) * 1000000], on() {}, env: environment },
     Buffer,
     setInterval: () => 1,
     clearInterval() {}
@@ -118,6 +119,47 @@ start.then(async () => {
         await render();
         assert.ok(lastCanvas.textLayers.some((layer) => layer.value === '-- %'));
         battery.onSample({ value: 100, time: 10000 });
+    }
+    if (!artData || artData.layout === 'full') {
+        const areas = artData ? [[578, 190, 110, 25], [915, 190, 110, 25]] :
+            [[1236, 359, 54, 20], [1401, 359, 60, 20]];
+        const lampPixels = () => areas.map(([x, y, width, height]) => {
+            const values = [];
+            for (let row = y; row < y + height; row++)
+                for (let col = x; col < x + width; col++) {
+                    const p = (row * w + col) * 4;
+                    values.push(lastCanvas.d[p], lastCanvas.d[p + 1], lastCanvas.d[p + 2]);
+                }
+            return Buffer.from(values);
+        });
+        const off = lampPixels();
+        callbacks.VehicleCondition({ statusConditionVehicle: 10 });
+        now = 11000;
+        await render();
+        const halfway = lampPixels();
+        callbacks.VehicleCondition({ statusConditionVehicle: 10 });
+        now = 12000;
+        await render();
+        const on = lampPixels();
+        for (let i = 0; i < areas.length; i++) {
+            assert.ok(!off[i].equals(halfway[i]), 'headlight did not begin its animation');
+            assert.ok(!halfway[i].equals(on[i]), 'headlight did not complete its animation');
+        }
+        callbacks.VehicleCondition({ statusConditionVehicle: 7 });
+        await render();
+        const stopped = lampPixels();
+        for (let i = 0; i < areas.length; i++) assert.ok(off[i].equals(stopped[i]), 'headlight stayed on');
+        callbacks.VehicleCondition({ statusConditionVehicle: 10 });
+        now = 73001;
+        await render();
+        const stale = lampPixels();
+        for (let i = 0; i < areas.length; i++) assert.ok(off[i].equals(stale[i]), 'stale state lit headlight');
+        callbacks.VehicleCondition({ statusConditionVehicle: 10 });
+        now = 75001;
+        await render();
+        const renewed = lampPixels();
+        for (let i = 0; i < areas.length; i++) assert.ok(on[i].equals(renewed[i]), 'fresh state did not relight headlight');
+        now = 10000;
     }
     ctx.canvas = (width, height) => new Recorder(width, height);
     await render();
@@ -171,6 +213,8 @@ start.then(async () => {
         callbacks.statusCarSpeed2({ speedVehicleCentreOfGravity: 3200 });
         battery.onSample({ value: 82, time: 10000 });
         battery.onError('');
+        callbacks.VehicleCondition({ statusConditionVehicle: 10 });
+        now = 12000;
         await render();
         const preview = new Canvas(w, h);
         play(lastCanvas.words(), preview);

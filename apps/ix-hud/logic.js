@@ -2,6 +2,14 @@
 
 const MAX_AGE_MS = 2000;
 const BATTERY_MAX_AGE_MS = 25000;
+const CONDITION_MAX_AGE_MS = 60000;
+
+function driveReady(sample, now) {
+    return !!sample && sample.value === 10 &&
+        typeof sample.time === 'number' && isFinite(sample.time) &&
+        typeof now === 'number' && isFinite(now) &&
+        now >= sample.time && now - sample.time <= CONDITION_MAX_AGE_MS;
+}
 
 function decodeSpeed(value) {
     const raw = value && value.speedVehicleCentreOfGravity;
@@ -62,4 +70,4 @@ function targetSizes(targets) {
     return result;
 }
 
-module.exports = { decodeSpeed, displayedSpeed, decodeIndicators, displayedIndicators, displayedBattery, targetSizes };
+module.exports = { decodeSpeed, displayedSpeed, decodeIndicators, displayedIndicators, displayedBattery, driveReady, targetSizes };

@@ -233,8 +233,8 @@ OverlayController.prototype.render = function () {
                 canvas.text('<', 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true });
             if (indicators === 'right' || indicators === 'both')
                 canvas.text('>', w - 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true, align: 'right' });
-            canvas.polyline([[26 * sx, 30 * sy], [234 * sx, 30 * sy]], 1 * sy, '#a4b8c5');
             if (this.hudSpeed) {
+                canvas.polyline([[26 * sx, 30 * sy], [234 * sx, 30 * sy]], 1 * sy, '#a4b8c5');
                 canvas.text('HIZ', 15 * sx, 55 * sy, 13 * sy, '#ffffff', { literal: true });
                 canvas.text(text, w / 2, 82 * sy, 50 * sy, '#ffffff',
                     { literal: true, font: 'num', align: 'center' });

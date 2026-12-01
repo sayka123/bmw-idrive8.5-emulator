@@ -6,7 +6,7 @@ const { setImage } = require('./kit/record');
 const Car = require('./kit/car');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
 const { Battery } = require('./battery');
-const { decodeSpeed, displayedSpeed, decodeIndicators, displayedBattery } = require('./logic');
+const { decodeSpeed, displayedSpeed, decodeIndicators, displayedBattery, driveReady } = require('./logic');
 const OverlayController = require('./overlays');
 const carArt = require('./car-art');
 const zlib = require('zlib');
@@ -47,7 +47,7 @@ function drawCard(c, x, y, w, h) {
     c.fillRect(x + 22, y + 3, w - 44, 2, '#7696ae');
 }
 
-function drawIllustration(c) {
+function drawIllustration(c, light) {
     if (art) {
         const x = 1536 - art.width;
         c.card(x - 4, 285, art.width + 8, art.height + 8, 8,
@@ -92,8 +92,9 @@ function drawIllustration(c) {
         [1325, 422], [1283, 422], [1275, 412], [1276, 370]], 3, '#c6b8bf');
     c.polyline([[1342, 372], [1355, 367], [1399, 369], [1406, 411],
         [1398, 420], [1354, 422], [1345, 414], [1342, 372]], 3, '#c6b8bf');
-    c.polyline([[1240, 364], [1274, 366], [1285, 373]], 4, '#eaf3f7');
-    c.polyline([[1405, 365], [1438, 365], [1456, 373]], 4, '#eaf3f7');
+    const color = [109 + 125 * light, 137 + 106 * light, 157 + 90 * light, 255];
+    c.polyline([[1240, 364], [1274, 366], [1285, 373]], 4, color);
+    c.polyline([[1405, 365], [1438, 365], [1456, 373]], 4, color);
     c.polyline([[1268, 428], [1422, 425]], 3, '#aa7080');
     [{ x: 1062, y: 405, r: 23 }, { x: 1193, y: 416, r: 32 }].forEach(({ x, y, r }) => {
         c.arc(x, y, 0, r + 4, 0, 360, '#281922');
@@ -108,6 +109,20 @@ function drawIllustration(c) {
     c.text('iX ESINTILI / DEKORATIF', 1472, 482, 16, '#c2d0e0', { literal: true, align: 'right' });
 }
 
+function drawFullHeadlights(c, light) {
+    const lamps = [
+        [[582, 197], [625, 204], [682, 208]],
+        [[918, 208], [975, 204], [1018, 197]]
+    ];
+    lamps.forEach((points) => {
+        c.polyline(points, 12, '#07101fee');
+        if (light > 0) {
+            c.polyline(points, 18, [92, 181, 255, Math.round(45 * light)]);
+            c.polyline(points, 5, [210, 243, 255, Math.round(255 * light)]);
+        }
+    });
+}
+
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
@@ -115,6 +130,8 @@ mgu.run({
         let sample = null;
         let indicatorSample = null;
         let batterySample = null;
+        let conditionSample = null;
+        let readySince = null;
         let batteryError = '';
         let status = 'HUD ve on gosterge kapali';
         const battery = new Battery({ signals: ctx.signals, log: log, clock: monotonicMs,
@@ -185,6 +202,19 @@ mgu.run({
             if (subscription.error) log.warn('Sinyal oklari: ' + subscription.error);
         }).catch((e) => log.warn('Sinyal oklari: ' + e.message));
 
+        ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', {
+            VehicleCondition: (value) => {
+                const now = monotonicMs();
+                const wasReady = driveReady(conditionSample, now);
+                const condition = Car.conditionOf(value && value.statusConditionVehicle);
+                conditionSample = { value: condition, time: now };
+                if (!driveReady(conditionSample, now)) readySince = null;
+                else if (!wasReady) readySince = now;
+            }
+        }, log, { pollMs: 30000 }).then((subscription) => {
+            if (subscription.error) log.warn('Arac durumu: ' + subscription.error);
+        }).catch((e) => log.warn('Arac durumu: ' + e.message));
+
         settings.onChange(configure);
         configure();
         const timer = setInterval(() => {
@@ -196,8 +226,12 @@ mgu.run({
 
         async function render() {
             const c = ctx.canvas(1600, 520).clear('#0b111c');
+            const now = monotonicMs();
+            const light = driveReady(conditionSample, now) && readySince !== null ?
+                Math.min(1, Math.max(0, (now - readySince) / 2000)) : 0;
             if (art && art.full) {
                 drawPicture(c, 0, 0, 1600, 520);
+                drawFullHeadlights(c, light);
                 c.text('iX40 HUD', 40, 62, 42, '#edf8ff', { literal: true });
                 c.text('KISISEL GORUNUM', 42, 91, 18, '#d7afbb', { literal: true });
                 c.text('DEKORATIF GORSEL', 800, 25, 16, '#c2d0e0', { literal: true, align: 'center' });
@@ -252,7 +286,7 @@ mgu.run({
             c.text('Deneysel: yalnizca park halinde test edin.', 40, 405, 24, '#ffffff', { literal: true });
             c.text('BMW gostergeleri ve uyarilari esas alin.', 40, 440, 24, '#ffffff', { literal: true });
             c.text('Ayarlar: HUD, on gosterge ve tema.', 40, 480, 24, '#c2d0e0', { literal: true });
-            drawIllustration(c);
+            drawIllustration(c, light);
             await ui.image('MAIN_GFX', c);
         }
         ctx.loop('MAIN', 2, render);

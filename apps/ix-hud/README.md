@@ -39,6 +39,16 @@ yeniden denemek için ilgili görünümü ayarlardan kapatıp açın. Bağlantı
 kesilip yeniden kurulursa katmanlar yeniden oluşturulur. Bu mekanizma, araçta
 görüntünün gerçekten kaldırıldığının doğrulanması yerine geçmez.
 
+BMW'nin ilk iX için açıkladığı Curved Display, 12,3 inç bilgi ekranı ve
+14,9 inç kontrol ekranından oluşur; bunlar piksel ölçüsü değildir ve aracın
+HUD veya widget güvenli alanını belirlemez.
+[BMW iX ekran açıklaması](https://www.press.bmwgroup.com/ireland/article/detail/T0334212EN/the-first-ever-bmw-ix).
+Uygulama ekranı 1600×520 mantıksal koordinatla çizilir ve kit tarafından
+mevcut uygulama alanına ölçeklenir. HUD ve widget boyutları ise renderer'ın
+bildirdiği hedeflere göre sınırlandırılır. iX'e özgü fiziksel yerleşim,
+yazı büyüklüğü ve ölçek gerçek araçta doğrulanmadığı için kesin uyum
+iddia edilmez.
+
 iDrive 8'de `widget` tüm kadranı değiştirmez; görünür alan araç düzenine göre
 ortada sınırlanır. `cluster-render` iDrive 8'de tam ekran `panel` hedefi
 sunmuyor: [iDrive 8 hedefleri](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render#idrive-8).
@@ -49,7 +59,14 @@ arayüzünü veya işletim sistemini değiştirmez. [BMW QuickSelect açıklamas
 Ana ekran ve Modern kart, gölge ve ışık geçişleriyle üç boyut hissi veren
 iki boyutlu çizimlerdir; gerçek 3D araç veya harita göstermez.
 Ana ekrandaki önden çapraz, iX esintili SUV çizimi dekoratiftir; BMW'nin resmi
-ikonu değildir ve araç durumunu veya çevresini yansıtmaz.
+ikonu değildir ve aracın çevresini yansıtmaz.
+Uygulama ekranındaki çizimde ve bu çalışma için hazırlanmış tam ekran görselde
+farlar, araç durumu sürüşe hazır (`FAHREN`) bildirildiğinde iki saniyede
+aydınlanır; bilinmeyen veya 60 saniyeden eski durumda söner. Bu dekoratif
+animasyon gerçek far durumunu göstermez ve arabanın farlarını kontrol etmez.
+Araç durumunun iX üzerindeki çalışması doğrulanmamıştır. Tam ekran far
+konumları seçilen kişisel görsele göre sabittir; başka bir `--full-image`
+görselinde doğru konumda olmayabilir. Küçük kişisel görsellerde desteklenmez.
 Oranlar ve gövde tasarımı, BMW'nin
 [iX xDrive40 teknik verileri](https://www.press.bmwgroup.com/deutschland/article/attachment/T0327077DE/513654)
 ve [tasarım açıklamasından](https://www.bmw.com.bn/models/the-ix/) esinlenmiştir.
@@ -124,10 +141,10 @@ node apps/ix-hud/tests/test-battery.js
 node apps/ix-hud/tests/test-battery-protocol.js /path/to/idrive7-apps/kit/runtime/readonly-diag.js
 node apps/ix-hud/tests/test-hud-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
 node apps/ix-hud/tests/test-widget-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
-python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.4
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.5
 ```
 
-`.local/ix-hud-0.2.4/sayka_ix_display@0.2.4.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+`.local/ix-hud-0.2.5/sayka_ix_display@0.2.5.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
 yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
 Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
 veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi

@@ -24,7 +24,10 @@ class Client extends EventEmitter {
     close() {}
 }
 
-for (const [style, size] of [['i7', 'standard'], ['i7', 'compact'], ['ix', 'standard'], ['ix', 'compact']]) {
+for (const [style, size] of [
+    ['i7', 'standard'], ['i7', 'compact'], ['ix', 'standard'], ['ix', 'compact'],
+    ['modern', 'standard'], ['modern', 'compact'], ['classic', 'standard'], ['classic', 'compact']
+]) {
     for (const value of [400, null]) {
         const overlay = new OverlayController({ Client, Canvas, clock: () => 1000, log: { warn() {} } });
         overlay.setHudStyle(style);
