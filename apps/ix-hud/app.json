@@ -2,7 +2,7 @@
   "id": "sayka_ix_display",
   "title": "iX HUD ve Gosterge",
   "description": "Deneysel iDrive 8 HUD ve on gosterge gorunumleri",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "vendor": "sayka",
   "loggingId": "IXHD",
   "iconGlyph": "gforce",
@@ -14,6 +14,16 @@
     "de.bmw.body.Light": {
       "_optional": "Sinyal oklari",
       "StatusFunctionsIndicators": "s"
+    },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "Batarya okuma icin arac durumu",
+      "VehicleCondition": "rs"
+    },
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_optional": "Batarya sarji icin salt okunur tanilama",
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": ["sendTasuRequest"],
+      "_broadcasts": ["sendTasuResponse"]
     }
   },
   "screens": [
@@ -27,6 +37,7 @@
   "settings": [
     {"key": "hud", "label": "HUD (deneysel)", "type": "bool", "default": false},
     {"key": "cluster", "label": "On gosterge widget (deneysel)", "type": "bool", "default": false},
+    {"key": "battery", "label": "HV batarya sarji (deneysel)", "type": "bool", "default": false},
     {"key": "theme", "label": "On gosterge temasi", "type": "choice", "default": "minimal",
      "options": [["minimal", "Sade"], ["sport", "Mavi / kirmizi"]]}
   ]

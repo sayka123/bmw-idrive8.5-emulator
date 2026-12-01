@@ -6,20 +6,28 @@ const path = require('path');
 const vm = require('vm');
 const logic = require('../logic');
 
-const settings = { hud: false, cluster: false, theme: 'minimal' };
+const settings = { hud: false, cluster: false, battery: false, theme: 'minimal' };
 const callbacks = {};
 let onChange;
 let started;
 let overlay;
 let exit;
 class Overlay {
-    constructor() { overlay = this; }
+    constructor() { overlay = this; this.client = { ready: true, backend: 'id8' }; this.layers = { hud: 1 }; }
     setEnabled(hud, cluster) { this.enabled = [hud, cluster]; }
     setSpeed(value, time) { this.speed = { value, time }; }
     setIndicators(value, time) { this.indicators = { value, time }; }
+    setBattery(sample) { this.battery = sample; }
+    setBatteryEnabled(value) { this.batteryEnabled = value; }
     setTheme(theme) { this.theme = theme; }
     stop() { this.stopped = true; }
     render() {}
+}
+let battery;
+class Battery {
+    constructor(options) { battery = this; this.options = options; }
+    setEnabled(enabled) { this.enabled = enabled; }
+    tick() {}
 }
 const canvas = { clear() { return this; }, text() {} };
 const ctx = {
@@ -36,6 +44,9 @@ const ctx = {
 const dependencies = {
     './kit/mgu': { run: (app) => { started = app.start(ctx); } },
     './kit/canvas': { Canvas: function Canvas() {} },
+    './kit/car': { conditionOf: () => 5 },
+    './kit/readonly-diag': { ReadOnlyDiag: function ReadOnlyDiag() {} },
+    './battery': { Battery },
     './logic': logic,
     './overlays': Overlay,
     '/var/opt/cluster-render/current/cluster_render_client.js': { ClusterRender: function Client() {} }
@@ -60,6 +71,13 @@ started.then(() => {
     assert.deepStrictEqual(overlay.enabled, [true, false]);
     assert.strictEqual(overlay.speed.value, 50);
     assert.strictEqual(overlay.indicators.value, 'right');
+    assert.strictEqual(battery.enabled, false);
+    settings.battery = true;
+    onChange();
+    assert.strictEqual(battery.enabled, true);
+    assert.strictEqual(overlay.batteryEnabled, true);
+    battery.options.onSample({ value: 82, time: 10000 });
+    assert.strictEqual(overlay.battery.value, 82);
     settings.theme = 'sport';
     onChange();
     assert.strictEqual(overlay.theme, 'sport');

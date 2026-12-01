@@ -1,0 +1,92 @@
+'use strict';
+
+const assert = require('assert');
+const { Battery, decodeReply } = require('../battery');
+const { displayedBattery } = require('../logic');
+
+assert.strictEqual(decodeReply([0x62, 0xE5, 0xCE, 0x21, 0xEE]), 86.86);
+assert.strictEqual(decodeReply([0x62, 0xE5, 0xCE, 0, 0]), 0);
+assert.strictEqual(decodeReply([0x62, 0xE5, 0xCE, 0x27, 0x10]), 100);
+assert.strictEqual(decodeReply([0x62, 0xE5, 0xCE, 0x27, 0x11]), null);
+assert.strictEqual(decodeReply([0x7F, 0x22, 0x31]), null);
+assert.strictEqual(decodeReply([0x62, 0xE5, 0xCE, 1]), null);
+assert.strictEqual(displayedBattery({ value: 86.86, time: 1000 }, 26000), '87');
+assert.strictEqual(displayedBattery({ value: 86.86, time: 1000 }, 26001), '--');
+assert.strictEqual(displayedBattery({ value: 101, time: 1000 }, 1000), '--');
+assert.strictEqual(displayedBattery({ value: 20, time: 1000 }, NaN), '--');
+
+let now = 1000;
+let handler;
+let link;
+let pending;
+const samples = [];
+const warnings = [];
+const subscription = { available: true };
+const signals = { watch: (iface, instance, handlers) => {
+    assert.strictEqual(iface, 'de.bmw.infrastructure.VehicleCondition');
+    handler = handlers.VehicleCondition;
+    return Promise.resolve(subscription);
+} };
+class Link {
+    constructor() { link = this; this.available = true; this.reads = []; }
+    init() { return Promise.resolve(this); }
+    wake() {}
+    cancel() { this.cancelled = true; }
+    read(ecu, did) {
+        this.reads.push([ecu, did]);
+        return new Promise((resolve) => { pending = resolve; });
+    }
+}
+
+async function run() {
+    const battery = new Battery({ signals, Link, clock: () => now, conditionOf: (v) => v,
+        log: { warn: (s) => warnings.push(s) }, onSample: (s) => samples.push(s) });
+    await battery.tick();
+    assert.strictEqual(link, undefined);
+    battery.setEnabled(true);
+    await battery.initializing;
+    await battery.tick();
+    assert.strictEqual(link.reads.length, 0);
+    handler({ statusConditionVehicle: 2 });
+    await battery.tick();
+    assert.strictEqual(link.reads.length, 0);
+    handler({ statusConditionVehicle: 5 });
+    const first = battery.tick();
+    assert.deepStrictEqual(link.reads, [[7, 0xE5CE]]);
+    pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+    await first;
+    assert.deepStrictEqual(samples[samples.length - 1], { value: 86.86, time: 1000 });
+    await battery.tick();
+    assert.strictEqual(link.reads.length, 1);
+    now += 10000;
+    const second = battery.tick();
+    now += 5001;
+    pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+    await second;
+    assert.strictEqual(samples[samples.length - 1], null);
+    assert.ok(warnings.length);
+    now += 5000;
+    const third = battery.tick();
+    battery.setEnabled(false);
+    pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+    await third;
+    assert.strictEqual(samples[samples.length - 1], null);
+    assert.strictEqual(link.cancelled, true);
+    battery.setEnabled(true);
+    subscription.available = false;
+    await battery.tick();
+    assert.strictEqual(link.reads.length, 3);
+    subscription.available = true;
+    now += 60001;
+    await battery.tick();
+    assert.strictEqual(link.reads.length, 3);
+    handler({ statusConditionVehicle: 5 });
+    const fourth = battery.tick();
+    handler({ statusConditionVehicle: 2 });
+    handler({ statusConditionVehicle: 5 });
+    pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+    await fourth;
+    assert.strictEqual(samples[samples.length - 1], null);
+    console.log('HV battery read-only and freshness behavior: OK');
+}
+run().catch((error) => { console.error(error); process.exitCode = 1; });

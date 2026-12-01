@@ -1,8 +1,9 @@
 # iX HUD ve ön gösterge
 
-iDrive 8 / MGU21 için HUD ve ön gösterge widget'ında araç hız sinyalini ve varsa
-sinyal yönlerini gösteren uygulama. Vites ve batarya kullanılmaz; simülasyon
-verisi üretilmez. İki görünüm de ilk kurulumda kapalıdır.
+iDrive 8 / MGU21 için HUD ve ön gösterge widget'ında araç hız sinyalini, varsa
+sinyal yönlerini ve isteğe bağlı yüksek voltaj batarya şarjını gösteren
+uygulama. Vites ve simülasyon verisi kullanılmaz. Görünümler ve batarya
+okuması ilk kurulumda kapalıdır.
 
 **Araçta doğrulanmadı:** hız, BMW'nin hız göstergesi değil, araçtan gelen
 `speedVehicleCentreOfGravity` sinyalinin bir uygulama yorumudur. Ölçeği ve sinyal
@@ -13,6 +14,17 @@ gibi görünebilir. Bu yüzden hızın güncel veya doğru olduğu garanti edilm
 sinyal değeri eskidiğinde oklar kaldırılır. Sinyal olayı yalnızca değişimde
 geliyorsa iki saniyeden uzun yanık kalan ok erken kaybolabilir. BMW'nin kendi
 göstergelerini ve uyarılarını esas alın; sadece park halinde inceleyin.
+
+**HV batarya:** Ayarlardan etkinleştirildiğinde uygulama, yalnızca bir renderer
+katmanı açıkken ve araç durumu etkin olarak biliniyorken, batarya kontrol
+ünitesinden salt okunur UDS `22 E5CE` ile yaklaşık 10 saniyede bir şarj
+yüzdesini ister. Kaynak: [eDrive batarya adayları](https://github.com/cauliflowermossgrape/idrive7-apps/blob/main/apps/edrive/app.json).
+Yanıt yoksa, geçersizse veya son okuma isteğinden 25 saniye geçerse `--`
+gösterilir. Bu okuma 12 V batarya değil, yüksek voltaj bataryası içindir;
+araçtaki resmi şarj yüzdesiyle aynı olduğu ve iX üzerinde çalıştığı
+doğrulanmamıştır. Tanılama okuması diğer tanılama işlemleriyle çakışabilir;
+sorun görülürse ayarı kapatın. Araç durumu veya tanılama servisi yoksa
+batarya okunmaz. Araçta gecikmiş yanıt ihtimali tamamen giderilemez.
 
 HUD/ön gösterge katmanları BMW içeriğiyle çakışabilir veya başka bir içeriğin
 yerini alabilir. Ön gösterge görünümü `widget` hedefini kullanır ve aracın widget
@@ -40,10 +52,12 @@ checkout'u ve Python 3 ile Node.js gereklidir:
 ```sh
 node apps/ix-hud/tests/test.js
 node apps/ix-hud/tests/test-main.js
-python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.1.4
+node apps/ix-hud/tests/test-battery.js
+node apps/ix-hud/tests/test-battery-protocol.js /path/to/idrive7-apps/kit/runtime/readonly-diag.js
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.0
 ```
 
-`.local/ix-hud-0.1.4/sayka_ix_display@0.1.4.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+`.local/ix-hud-0.2.0/sayka_ix_display@0.2.0.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
 yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
 Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
 veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi

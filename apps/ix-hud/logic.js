@@ -1,6 +1,7 @@
 'use strict';
 
 const MAX_AGE_MS = 2000;
+const BATTERY_MAX_AGE_MS = 25000;
 
 function decodeSpeed(value) {
     const raw = value && value.speedVehicleCentreOfGravity;
@@ -41,6 +42,15 @@ function displayedIndicators(sample, now) {
     return sample.value;
 }
 
+function displayedBattery(sample, now) {
+    if (!sample || typeof sample.value !== 'number' || !isFinite(sample.value) ||
+        sample.value < 0 || sample.value > 100 ||
+        typeof sample.time !== 'number' || !isFinite(sample.time) ||
+        typeof now !== 'number' || !isFinite(now) ||
+        now < sample.time || now - sample.time > BATTERY_MAX_AGE_MS) return '--';
+    return String(Math.round(sample.value));
+}
+
 function targetSizes(targets) {
     const result = {};
     String(targets || '').split(',').forEach((item) => {
@@ -52,4 +62,4 @@ function targetSizes(targets) {
     return result;
 }
 
-module.exports = { decodeSpeed, displayedSpeed, decodeIndicators, displayedIndicators, targetSizes };
+module.exports = { decodeSpeed, displayedSpeed, decodeIndicators, displayedIndicators, displayedBattery, targetSizes };

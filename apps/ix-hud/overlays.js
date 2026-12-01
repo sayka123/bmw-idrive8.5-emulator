@@ -1,6 +1,6 @@
 'use strict';
 
-const { displayedSpeed, displayedIndicators, targetSizes } = require('./logic');
+const { displayedSpeed, displayedIndicators, displayedBattery, targetSizes } = require('./logic');
 
 function OverlayController(options) {
     this.Client = options.Client;
@@ -15,6 +15,8 @@ function OverlayController(options) {
     this.failed = {};
     this.sample = null;
     this.indicators = null;
+    this.battery = null;
+    this.batteryEnabled = false;
     this.theme = 'minimal';
     this.lastText = null;
 }
@@ -83,6 +85,14 @@ OverlayController.prototype.setIndicators = function (value, now) {
     this.indicators = value === null ? null : { value: value, time: now };
 };
 
+OverlayController.prototype.setBattery = function (sample) {
+    this.battery = sample;
+};
+
+OverlayController.prototype.setBatteryEnabled = function (enabled) {
+    this.batteryEnabled = !!enabled;
+};
+
 OverlayController.prototype.setTheme = function (theme) {
     const selected = theme === 'sport' ? 'sport' : 'minimal';
     if (this.theme !== selected) {
@@ -140,7 +150,8 @@ OverlayController.prototype.render = function () {
     const now = this.clock();
     const text = displayedSpeed(this.sample, now);
     const indicators = displayedIndicators(this.indicators, now);
-    const key = text + ':' + indicators + ':' + this.theme;
+    const battery = this.batteryEnabled ? displayedBattery(this.battery, now) : null;
+    const key = text + ':' + indicators + ':' + this.theme + ':' + battery;
     if (key === this.lastText) return;
     this.lastText = key;
     Object.keys(this.layers).forEach((target) => {
@@ -159,6 +170,8 @@ OverlayController.prototype.render = function () {
             canvas.text(text, w / 2, 88 * sy, 50 * sy, '#ffffff',
                 { literal: true, font: 'num', align: 'center' });
             canvas.text('km/h', w / 2, 110 * sy, 15 * sy, '#ffffff', { literal: true, align: 'center' });
+            if (battery !== null)
+                canvas.text('BAT ' + battery + '%', w / 2, 14 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
             if (indicators === 'left' || indicators === 'both')
                 canvas.text('<', 60 * sx, 35 * sy, 20 * sy, '#53e084', { literal: true });
             if (indicators === 'right' || indicators === 'both')
@@ -167,6 +180,8 @@ OverlayController.prototype.render = function () {
             canvas.text('HIZ', 14, 24, 16, '#ffffff', { literal: true });
             canvas.text(text, 14, h - 15, target === 'hud' ? 45 : 64, '#ffffff', { literal: true, font: 'num' });
             canvas.text('km/h', w - 12, h - 16, 16, '#ffffff', { literal: true, align: 'right' });
+            if (battery !== null)
+                canvas.text('BAT ' + battery + '%', w / 2, 24, 13, '#ffffff', { literal: true, align: 'center' });
             if (indicators === 'left' || indicators === 'both')
                 canvas.text('<', w - 76, 26, 22, '#53e084', { literal: true });
             if (indicators === 'right' || indicators === 'both')

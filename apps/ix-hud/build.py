@@ -56,6 +56,14 @@ def build(kit_checkout, output):
         if package["name"] != SPEC["id"] or package["version"] != SPEC["version"] or package["mguHmi"] != ["ID8"]:
             artifact.unlink()
             raise SystemExit("Paket kimligi veya hedefi uyusmuyor")
+        application = json.load(archive.extractfile("package/rhmiData/application.json"))["application"]
+        id8 = [ui for ui in application.get("uiDescriptions", []) if "ID8" in ui.get("hmi", [])]
+        if not any(ui.get("applicationFilePath") == "./uiDescriptions/ID8/application.xml" and
+                   ui.get("uiDescriptionFilePath") == "./uiDescriptions/ID8/uiDescription.json"
+                   for ui in id8) or not all("package/rhmiData/uiDescriptions/ID8/" + name in names
+                                             for name in ("application.xml", "uiDescription.json")):
+            artifact.unlink()
+            raise SystemExit("Paketin ID8 arayuz tanimi eksik")
     digest = hashlib.sha256()
     with artifact.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
