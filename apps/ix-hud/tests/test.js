@@ -45,7 +45,10 @@ class Client extends EventEmitter {
     }
     connect() {}
     image(options) { this.created.push(options); return this.created.length; }
-    pixels(ref, rects, data) { this.frames.push({ ref, size: data.length }); return true; }
+    pixels(ref, rects, data) {
+        this.frames.push({ ref, size: data.length });
+        return ref !== this.failPixels;
+    }
     drop(ref) { this.dropped.push(ref); }
     close() { this.closed = true; }
 }
@@ -88,8 +91,26 @@ assert.deepStrictEqual(client.created.map((l) => l.target), ['hud', 'widget', 'h
 assert.strictEqual(client.frames.length, 10);
 client.emit('refused', 'layer', 3, 'unsupported');
 assert.ok(statuses[statuses.length - 1].includes('reddetti'));
+assert.deepStrictEqual(client.dropped, [1, 2, 3]);
+assert.strictEqual(overlay.layers.hud, undefined);
+assert.strictEqual(overlay.layers.widget, 4);
+overlay.setEnabled(true, true);
+assert.strictEqual(client.created.length, 4);
+overlay.setEnabled(false, true);
+overlay.setEnabled(true, true);
+assert.strictEqual(overlay.layers.hud, 5);
+client.failPixels = 5;
+overlay.setSpeed(30, now);
+overlay.render();
+assert.strictEqual(overlay.layers.hud, undefined);
+assert.strictEqual(overlay.layers.widget, 4);
+assert.deepStrictEqual(client.dropped, [1, 2, 3, 5]);
+overlay.setEnabled(true, true);
+assert.strictEqual(client.created.length, 5);
+client.emit('layer', 4, 'error', 'failed');
+assert.strictEqual(overlay.layers.widget, undefined);
+assert.deepStrictEqual(client.dropped, [1, 2, 3, 5, 4]);
 overlay.setEnabled(false, false);
-assert.deepStrictEqual(client.dropped, [1, 2, 3, 4]);
 assert.strictEqual(client.closed, true);
 
 overlay.setEnabled(true, false);

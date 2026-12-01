@@ -12,6 +12,7 @@ function OverlayController(options) {
     this.layers = {};
     this.targets = {};
     this.enabled = { hud: false, widget: false };
+    this.failed = {};
     this.sample = null;
     this.indicators = null;
     this.theme = 'minimal';
@@ -19,6 +20,8 @@ function OverlayController(options) {
 }
 
 OverlayController.prototype.setEnabled = function (hud, widget) {
+    if (!hud || !this.enabled.hud) delete this.failed.hud;
+    if (!widget || !this.enabled.widget) delete this.failed.widget;
     this.enabled = { hud: !!hud, widget: !!widget };
     if (!hud && !widget) {
         this.stop();
@@ -44,6 +47,7 @@ OverlayController.prototype.setEnabled = function (hud, widget) {
             Object.keys(this.layers).forEach((target) => cr.drop(this.layers[target]));
             this.layers = {};
             this.targets = {};
+            this.failed = {};
             this.lastText = null;
             this.log.warn('Gosterge: cluster-render baglantisi kesildi.');
             this.onStatus('Renderer baglantisi kesildi; yeniden baglaniyor');
@@ -52,12 +56,14 @@ OverlayController.prototype.setEnabled = function (hud, widget) {
             if (cr !== this.client) return;
             this.log.warn('Gosterge reddedildi: ' + op + ' ' + ref + ' ' + reason);
             this.onStatus('Renderer istegi reddetti; logu kontrol edin');
+            this.failLayer(ref);
         });
         cr.on('layer', (ref, state, reason) => {
             if (cr !== this.client) return;
             if (state === 'error') {
                 this.log.warn('Gosterge katmani ' + ref + ': ' + (reason || state));
                 this.onStatus('Gosterge katmani hatasi; logu kontrol edin');
+                this.failLayer(ref);
             }
         });
         cr.on('target', (name, state, holder, reason, guideDisabled, disabled) => {
@@ -94,7 +100,7 @@ OverlayController.prototype.sync = function () {
             cr.drop(this.layers[target]);
             delete this.layers[target];
         }
-        if (!this.enabled[target] || this.layers[target]) return;
+        if (!this.enabled[target] || this.layers[target] || this.failed[target]) return;
         const size = this.targets[target];
         if (!size) {
             this.log.warn('Gosterge hedefi bulunamadi: ' + target);
@@ -110,12 +116,22 @@ OverlayController.prototype.sync = function () {
         if (!ref) {
             this.log.warn('Gosterge katmani olusturulamadi: ' + target);
             this.onStatus('Gosterge katmani olusturulamadi: ' + target);
+            this.failed[target] = true;
             return;
         }
         this.layers[target] = ref;
     });
     this.lastText = null;
     this.render();
+};
+
+OverlayController.prototype.failLayer = function (ref) {
+    const target = Object.keys(this.layers).find((name) => this.layers[name] === ref);
+    if (!target || !this.client) return;
+    this.client.drop(ref);
+    delete this.layers[target];
+    this.failed[target] = true;
+    this.lastText = null;
 };
 
 OverlayController.prototype.render = function () {
@@ -160,7 +176,7 @@ OverlayController.prototype.render = function () {
         if (!cr.pixels(this.layers[target], null, pixels)) {
             this.log.warn('Gosterge resmi gonderilemedi: ' + target);
             this.onStatus('Gosterge resmi gonderilemedi: ' + target);
-            this.lastText = null;
+            this.failLayer(this.layers[target]);
         }
     });
 };
@@ -173,6 +189,7 @@ OverlayController.prototype.stop = function () {
     this.client = null;
     this.layers = {};
     this.targets = {};
+    this.failed = {};
     this.lastText = null;
 };
 
