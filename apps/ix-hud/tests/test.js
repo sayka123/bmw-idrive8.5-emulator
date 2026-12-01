@@ -32,11 +32,17 @@ assert.deepStrictEqual(logic.targetSizes('map:874x749,hud:353x203,widget:2240x89
     { hud: { w: 353, h: 203 }, widget: { w: 2240, h: 896 } });
 
 class Canvas {
-    constructor(w, h) { this.d = new Uint8Array(w * h * 4); this.operations = []; Canvas.last = this; }
+    constructor(w, h) {
+        this.d = new Uint8Array(w * h * 4);
+        this.operations = [];
+        Canvas.last = this;
+        Canvas.instances.push(this);
+    }
     clear() {}
     text(value) { this.operations.push(['text', value]); }
     polyline(points, width, color) { this.operations.push(['line', color]); }
 }
+Canvas.instances = [];
 class Client extends EventEmitter {
     constructor() {
         super();
@@ -162,6 +168,20 @@ resized.setBattery({ value: 82, time: now });
 resized.render();
 assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),
     ['HV 82%', '<', '>', '55', 'km/h']);
+resized.setHudSpeed(false);
+const previousCanvases = Canvas.instances.length;
+resized.render();
+assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),
+    ['HV 82%', '<', '>']);
+assert.ok(Canvas.instances.slice(previousCanvases, -1)[0].operations.some((op) => op[0] === 'text' && op[1] === '55'));
+for (const style of ['modern', 'classic']) {
+    resized.setHudStyle(style);
+    resized.render();
+    assert.ok(!Canvas.last.operations.some((op) => op[0] === 'text' &&
+        (op[1] === '55' || op[1] === 'km/h' || op[1] === 'HIZ')));
+}
+resized.setHudStyle('i7');
+resized.setHudSpeed(true);
 now += 2001;
 resized.render();
 assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),

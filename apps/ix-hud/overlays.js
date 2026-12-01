@@ -27,6 +27,7 @@ function OverlayController(options) {
     this.theme = 'minimal';
     this.hudStyle = 'i7';
     this.hudSize = 'standard';
+    this.hudSpeed = true;
     this.lastText = null;
 }
 
@@ -131,6 +132,12 @@ OverlayController.prototype.setHudSize = function (size) {
     this.lastText = null;
 };
 
+OverlayController.prototype.setHudSpeed = function (enabled) {
+    if (this.hudSpeed === !!enabled) return;
+    this.hudSpeed = !!enabled;
+    this.lastText = null;
+};
+
 OverlayController.prototype.sync = function () {
     const cr = this.client;
     if (!cr || !cr.ready) return;
@@ -179,7 +186,7 @@ OverlayController.prototype.render = function () {
     const text = displayedSpeed(this.sample, now);
     const indicators = displayedIndicators(this.indicators, now);
     const battery = this.batteryEnabled ? displayedBattery(this.battery, now) : null;
-    const key = text + ':' + indicators + ':' + this.theme + ':' + this.hudStyle + ':' + battery;
+    const key = text + ':' + indicators + ':' + this.theme + ':' + this.hudStyle + ':' + this.hudSpeed + ':' + battery;
     if (key === this.lastText) return;
     this.lastText = key;
     Object.keys(this.layers).forEach((target) => {
@@ -195,9 +202,11 @@ OverlayController.prototype.render = function () {
                 canvas.text('<', 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true });
             if (indicators === 'right' || indicators === 'both')
                 canvas.text('>', w - 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true, align: 'right' });
-            canvas.text(text, w / 2, 76 * sy, 50 * sy, '#ffffff',
-                { literal: true, font: 'num', align: 'center' });
-            canvas.text('km/h', w / 2, 94 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
+            if (this.hudSpeed) {
+                canvas.text(text, w / 2, 72 * sy, 48 * sy, '#ffffff',
+                    { literal: true, font: 'num', align: 'center' });
+                canvas.text('km/h', w / 2, 90 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
+            }
         } else if (target === 'hud' && this.hudStyle === 'modern') {
             const sx = w / 260, sy = h / 96;
             if (battery !== null)
@@ -207,10 +216,12 @@ OverlayController.prototype.render = function () {
             if (indicators === 'right' || indicators === 'both')
                 canvas.text('>', w - 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true, align: 'right' });
             canvas.polyline([[26 * sx, 30 * sy], [234 * sx, 30 * sy]], 1 * sy, '#a4b8c5');
-            canvas.text('HIZ', 15 * sx, 55 * sy, 13 * sy, '#ffffff', { literal: true });
-            canvas.text(text, w / 2, 82 * sy, 50 * sy, '#ffffff',
-                { literal: true, font: 'num', align: 'center' });
-            canvas.text('km/h', w - 15 * sx, 82 * sy, 14 * sy, '#ffffff', { literal: true, align: 'right' });
+            if (this.hudSpeed) {
+                canvas.text('HIZ', 15 * sx, 55 * sy, 13 * sy, '#ffffff', { literal: true });
+                canvas.text(text, w / 2, 82 * sy, 50 * sy, '#ffffff',
+                    { literal: true, font: 'num', align: 'center' });
+                canvas.text('km/h', w - 15 * sx, 82 * sy, 14 * sy, '#ffffff', { literal: true, align: 'right' });
+            }
         } else if (target === 'widget' && this.theme === 'sport') {
             const sx = w / 320, sy = h / 128;
             canvas.polyline([[66 * sx, 16 * sy], [36 * sx, 16 * sy], [12 * sx, 64 * sy],
@@ -229,9 +240,11 @@ OverlayController.prototype.render = function () {
                 canvas.text('>', 245 * sx, 35 * sy, 20 * sy, '#53e084', { literal: true });
         } else {
             const sx = w / (target === 'hud' ? 260 : 320), sy = h / (target === 'hud' ? 96 : 128);
-            canvas.text('HIZ', 14 * sx, 24 * sy, 16 * sy, '#ffffff', { literal: true });
-            canvas.text(text, 14 * sx, h - 15 * sy, (target === 'hud' ? 45 : 64) * sy, '#ffffff', { literal: true, font: 'num' });
-            canvas.text('km/h', w - 12 * sx, h - 16 * sy, 16 * sy, '#ffffff', { literal: true, align: 'right' });
+            if (target !== 'hud' || this.hudSpeed) {
+                canvas.text('HIZ', 14 * sx, 24 * sy, 16 * sy, '#ffffff', { literal: true });
+                canvas.text(text, 14 * sx, h - 15 * sy, (target === 'hud' ? 45 : 64) * sy, '#ffffff', { literal: true, font: 'num' });
+                canvas.text('km/h', w - 12 * sx, h - 16 * sy, 16 * sy, '#ffffff', { literal: true, align: 'right' });
+            }
             if (battery !== null)
                 canvas.text('BAT ' + battery + '%', w / 2, 24 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
             if (indicators === 'left' || indicators === 'both')

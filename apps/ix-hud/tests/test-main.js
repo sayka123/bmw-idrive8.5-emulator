@@ -22,6 +22,7 @@ class Overlay {
     setTheme(theme) { this.theme = theme; }
     setHudStyle(style) { this.hudStyle = style; }
     setHudSize(size) { this.hudSize = size; }
+    setHudSpeed(enabled) { this.hudSpeed = enabled; }
     stop() { this.stopped = true; }
     render() {}
 }
@@ -89,10 +90,12 @@ started.then(() => {
     settings.theme = 'sport';
     settings.hudSize = 'compact';
     settings.hudStyle = 'classic';
+    settings.hudSpeed = false;
     onChange();
     assert.strictEqual(overlay.theme, 'sport');
     assert.strictEqual(overlay.hudSize, 'compact');
     assert.strictEqual(overlay.hudStyle, 'classic');
+    assert.strictEqual(overlay.hudSpeed, false);
     callbacks.statusCarSpeed2({ speedVehicleCentreOfGravity: 65535 });
     assert.strictEqual(overlay.speed.value, null);
     exit();

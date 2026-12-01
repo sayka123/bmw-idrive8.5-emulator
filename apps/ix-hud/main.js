@@ -63,6 +63,7 @@ mgu.run({
             overlay.setTheme(settings.get('theme'));
             overlay.setHudStyle(settings.get('hudStyle'));
             overlay.setHudSize(settings.get('hudSize'));
+            overlay.setHudSpeed(settings.get('hudSpeed') !== false);
             overlay.setEnabled(hud, cluster);
             configureBattery();
         }

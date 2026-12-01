@@ -50,9 +50,22 @@ olduğu iddia edilmez. [BMW i7 ve iDrive 8](https://www.press.bmwgroup.com/middl
 [i7 ekranları ve sade görünüm](https://www.hmi.gallery/hmi/bmw-i7-interface-design).
 HUD boyutu ayarından
 standart veya daha küçük **Kompakt** görünüm seçilebilir; bu bir güvenli bölge
-garantisi değildir. Renderer belgelerine göre ID8 HUD hedefi BMW'nin hız
+garantisi değildir. **HUD ek hiz** ayarı, orijinal hız göstergesinin üzerinde
+tekrarlanan uygulama hızını gizler; orta widget'ın hızını değiştirmez. Ek hız
+kapalıyken batarya kapalıysa ve sinyal yoksa HUD katmanı boş görünebilir.
+Renderer belgelerine göre ID8 HUD hedefi BMW'nin hız
 çubuğunun üzerindedir; BMW'nin kendi hız ve uyarılarını esas alın. ID8'de
 BMW listeleri, navigasyon ve uyarılara yol verme davranışı doğrulanmamıştır.
+
+## Harita
+
+Bu uygulama harita, hedef girişi veya rota yönlendirmesi sunmaz. Benzer
+[Maps on cluster](https://github.com/robertnisipeanu/idrive-apps/tree/main/apps/robertn_waze_cluster)
+uygulamasının [araç bileşeni](https://github.com/robertnisipeanu/idrive-apps/blob/main/native/waze-on-cluster/component.json)
+ID7 olarak işaretlenmiştir; ID8/iX40 uyumluluğu gösterilmemiştir ve kurulum
+CarPlay veya Android Auto üzerinde değişiklik yapabilir. Bu nedenle iX40
+paketine eklenmemiştir. BMW navigasyonunu ve kendi yönlendirmelerini kullanın;
+bu uygulamanın HUD katmanı ile birlikte görünmeleri doğrulanmamıştır.
 
 ## Paketleme
 
@@ -64,10 +77,11 @@ node apps/ix-hud/tests/test.js
 node apps/ix-hud/tests/test-main.js
 node apps/ix-hud/tests/test-battery.js
 node apps/ix-hud/tests/test-battery-protocol.js /path/to/idrive7-apps/kit/runtime/readonly-diag.js
-python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.1
+node apps/ix-hud/tests/test-hud-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.2
 ```
 
-`.local/ix-hud-0.2.1/sayka_ix_display@0.2.1.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+`.local/ix-hud-0.2.2/sayka_ix_display@0.2.2.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
 yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
 Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
 veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi
