@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Build an SDK-free MGU Store release artifact using an existing app kit."""
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
+
+APP = Path(__file__).resolve().parent
+SPEC = json.loads((APP / "app.json").read_text(encoding="utf-8"))
+
+
+def build(kit_checkout, output):
+    kit = kit_checkout.resolve() / "kit"
+    if not (kit / "tools" / "build.py").is_file():
+        raise SystemExit("App kit bulunamadi: --kit-checkout idrive7-apps kok dizini olmali")
+    output.mkdir(parents=True, exist_ok=True)
+    artifact = output.resolve() / (SPEC["id"] + "@" + SPEC["version"] + ".tgz")
+    with tempfile.TemporaryDirectory(prefix="ix-hud-build-") as directory:
+        root = Path(directory)
+        shutil.copytree(kit, root / "kit")
+        (root / "apps").mkdir()
+        shutil.copytree(APP, root / "apps" / SPEC["id"],
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests"))
+        sdk = root / "oap-sdk"
+        sdk.mkdir()
+        # The builder only copies these files; the archive below excludes them.
+        (sdk / "index.js").write_text("throw new Error('SDK placeholder');\n", encoding="utf-8")
+        (sdk / "package.json").write_text('{"name":"oap-sdk","version":"0.0.0"}\n', encoding="utf-8")
+        subprocess.run(["python3", str(root / "kit" / "tools" / "build.py"), SPEC["id"]],
+                       cwd=str(root), check=True)
+        source = root / "dist" / SPEC["id"] / "source"
+        package_file = source / "package.json"
+        package = json.loads(package_file.read_text(encoding="utf-8"))
+        package["mguHmi"] = ["ID8"]
+        package_file.write_text(json.dumps(package, indent=2) + "\n", encoding="utf-8")
+
+        def exclude_sdk(info):
+            name = info.name.rstrip("/")
+            if name == "package/node_modules/oap-sdk" or name.startswith("package/node_modules/oap-sdk/"):
+                return None
+            return info
+
+        with tarfile.open(artifact, "w:gz") as archive:
+            archive.add(source, arcname="package", filter=exclude_sdk)
+    with tarfile.open(artifact, "r:gz") as archive:
+        names = archive.getnames()
+        if any(name == "package/node_modules/oap-sdk" or name.startswith("package/node_modules/oap-sdk/")
+               for name in names):
+            artifact.unlink()
+            raise SystemExit("SDK pakette bulundu; paket silindi")
+        package = json.load(archive.extractfile("package/package.json"))
+        if package["name"] != SPEC["id"] or package["version"] != SPEC["version"] or package["mguHmi"] != ["ID8"]:
+            artifact.unlink()
+            raise SystemExit("Paket kimligi veya hedefi uyusmuyor")
+    digest = hashlib.sha256()
+    with artifact.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    catalog = {
+        "schema": 2,
+        "components": [{
+            "id": SPEC["id"],
+            "kind": "app",
+            "title": SPEC["title"],
+            "description": SPEC["description"],
+            "version": SPEC["version"],
+            "mguHmi": ["ID8"],
+            "requires": {"cluster-render": "0.8.0"},
+            "artifact": {
+                "name": artifact.name,
+                "size": artifact.stat().st_size,
+                "sha256": digest.hexdigest(),
+                "url": artifact.name
+            }
+        }]
+    }
+    (output.resolve() / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+    print("SDK icermeyen paket:", artifact)
+    return artifact
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kit-checkout", type=Path, required=True, help="Local idrive7-apps checkout root")
+    parser.add_argument("--output", type=Path, default=APP.parent.parent / ".local" / "ix-hud")
+    args = parser.parse_args()
+    build(args.kit_checkout, args.output)
