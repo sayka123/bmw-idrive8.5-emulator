@@ -14,6 +14,9 @@ assert.strictEqual(logic.decodeSpeed({}), null);
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 3000), '100');
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 3001), '--');
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 999), '--');
+assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, NaN), '--');
+assert.strictEqual(logic.displayedSpeed({ value: -1, time: 1000 }, 1000), '--');
+assert.strictEqual(logic.displayedSpeed({ value: 401, time: 1000 }, 1000), '--');
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'WARNBLINKEN_MANUELL' }), 'both');
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'TIPPBLINKEN_LINKS' }), 'left');
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'BLINKEN_AUS' }), 'off');
@@ -23,15 +26,26 @@ assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 24 
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'FAS_RICHTUNGSBLINKEN_HIGHPRIO_RECHTS' }), 'right');
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'unknown' }), null);
 assert.strictEqual(logic.displayedIndicators({ value: 'left', time: 1000 }, 3001), null);
+assert.strictEqual(logic.displayedIndicators({ value: 'left', time: 1000 }, NaN), null);
+assert.strictEqual(logic.displayedIndicators({ value: 'invalid', time: 1000 }, 1000), null);
 assert.deepStrictEqual(logic.targetSizes('map:874x749,hud:353x203,widget:2240x896'),
     { hud: { w: 353, h: 203 }, widget: { w: 2240, h: 896 } });
 
 class Canvas {
-    constructor(w, h) { this.d = new Uint8Array(w * h * 4); this.operations = []; Canvas.last = this; }
+    constructor(w, h) {
+        this.d = new Uint8Array(w * h * 4);
+        this.operations = [];
+        Canvas.last = this;
+        Canvas.instances.push(this);
+    }
     clear() {}
     text(value) { this.operations.push(['text', value]); }
+    roundRect() { this.operations.push(['card']); }
+    card() { this.operations.push(['card']); }
+    fillRect() {}
     polyline(points, width, color) { this.operations.push(['line', color]); }
 }
+Canvas.instances = [];
 class Client extends EventEmitter {
     constructor() {
         super();
@@ -45,7 +59,10 @@ class Client extends EventEmitter {
     }
     connect() {}
     image(options) { this.created.push(options); return this.created.length; }
-    pixels(ref, rects, data) { this.frames.push({ ref, size: data.length }); return true; }
+    pixels(ref, rects, data) {
+        this.frames.push({ ref, size: data.length });
+        return ref !== this.failPixels;
+    }
     drop(ref) { this.dropped.push(ref); }
     close() { this.closed = true; }
 }
@@ -63,6 +80,8 @@ client.emit('ready');
 assert.deepStrictEqual(client.created.map((l) => l.target), ['hud', 'widget']);
 assert.ok(client.created.every((l) => l.contend === 0 && l.yield === 1));
 assert.strictEqual(client.frames.length, 2);
+client.emit('target', 'widget', 'parked', '', '', false, false);
+assert.ok(statuses[statuses.length - 1].includes('kadran menusunden secin'));
 overlay.setSpeed(55, now);
 overlay.render();
 assert.strictEqual(client.frames.length, 4);
@@ -71,11 +90,22 @@ assert.strictEqual(client.frames.length, 6);
 assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'line').map((op) => op[1]),
     ['#368bd1', '#dd394f']);
 assert.ok(Canvas.last.operations.some((op) => op[0] === 'text' && op[1] === '55'));
+overlay.setTheme('id9');
+assert.ok(Canvas.last.operations.some((op) => op[0] === 'card'));
+assert.ok(Canvas.last.operations.some((op) => op[0] === 'text' && op[1] === '55'));
+overlay.setTheme('sport');
+overlay.setBatteryEnabled(true);
+overlay.setBattery({ value: 82, time: now });
 overlay.render();
-assert.strictEqual(client.frames.length, 6);
+assert.ok(Canvas.last.operations.some((op) => op[0] === 'text' && op[1] === 'BAT 82%'));
+overlay.setBatteryEnabled(false);
+overlay.render();
+assert.ok(!Canvas.last.operations.some((op) => op[0] === 'text' && op[1].indexOf('BAT ') === 0));
+overlay.render();
+assert.strictEqual(client.frames.length, 14);
 now += 2001;
 overlay.render();
-assert.strictEqual(client.frames.length, 8);
+assert.strictEqual(client.frames.length, 16);
 assert.ok(Canvas.last.operations.some((op) => op[0] === 'text' && op[1] === '--'));
 client.ready = false;
 client.emit('disconnected');
@@ -85,11 +115,29 @@ assert.ok(statuses[statuses.length - 1].includes('kesildi'));
 client.ready = true;
 client.emit('ready');
 assert.deepStrictEqual(client.created.map((l) => l.target), ['hud', 'widget', 'hud', 'widget']);
-assert.strictEqual(client.frames.length, 10);
+assert.strictEqual(client.frames.length, 18);
 client.emit('refused', 'layer', 3, 'unsupported');
 assert.ok(statuses[statuses.length - 1].includes('reddetti'));
+assert.deepStrictEqual(client.dropped, [1, 2, 3]);
+assert.strictEqual(overlay.layers.hud, undefined);
+assert.strictEqual(overlay.layers.widget, 4);
+overlay.setEnabled(true, true);
+assert.strictEqual(client.created.length, 4);
+overlay.setEnabled(false, true);
+overlay.setEnabled(true, true);
+assert.strictEqual(overlay.layers.hud, 5);
+client.failPixels = 5;
+overlay.setSpeed(30, now);
+overlay.render();
+assert.strictEqual(overlay.layers.hud, undefined);
+assert.strictEqual(overlay.layers.widget, 4);
+assert.deepStrictEqual(client.dropped, [1, 2, 3, 5]);
+overlay.setEnabled(true, true);
+assert.strictEqual(client.created.length, 5);
+client.emit('layer', 4, 'error', 'failed');
+assert.strictEqual(overlay.layers.widget, undefined);
+assert.deepStrictEqual(client.dropped, [1, 2, 3, 5, 4]);
 overlay.setEnabled(false, false);
-assert.deepStrictEqual(client.dropped, [1, 2, 3, 4]);
 assert.strictEqual(client.closed, true);
 
 overlay.setEnabled(true, false);
@@ -100,4 +148,82 @@ wrong.emit('ready');
 assert.strictEqual(wrong.closed, true);
 assert.strictEqual(wrong.created.length, 0);
 assert.ok(warnings.length);
+
+const resized = new OverlayController({ Client, Canvas, clock: () => now, log: { warn() {} } });
+resized.setHudStyle('modern');
+resized.setEnabled(true, true);
+const resizeClient = Client.last;
+resizeClient.ready = true;
+resizeClient.emit('ready');
+const widgetRef = resized.layers.widget;
+resized.setHudSize('compact');
+assert.deepStrictEqual(resizeClient.dropped, [1]);
+resized.setEnabled(true, true);
+assert.strictEqual(resized.layers.widget, widgetRef);
+assert.strictEqual(resizeClient.created[2].w, 208);
+assert.strictEqual(resizeClient.created[2].h, 77);
+assert.strictEqual(resizeClient.frames[resizeClient.frames.length - 1].size, 208 * 77 * 4);
+assert.ok(Canvas.last.operations.some((op) => op[0] === 'line'));
+resized.setHudStyle('classic');
+resized.render();
+assert.ok(!Canvas.last.operations.some((op) => op[0] === 'line'));
+resized.setHudStyle('i7');
+resized.setSpeed(55, now);
+resized.setIndicators('both', now);
+resized.setBatteryEnabled(true);
+resized.setBattery({ value: 82, time: now });
+resized.render();
+assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),
+    ['HV 82%', '<', '>', '55', 'km/h']);
+resized.setHudSpeed(false);
+const previousCanvases = Canvas.instances.length;
+resized.render();
+assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),
+    ['HV 82%', '<', '>']);
+assert.ok(Canvas.instances.slice(previousCanvases, -1)[0].operations.some((op) => op[0] === 'text' && op[1] === '55'));
+for (const style of ['modern', 'classic', 'ix']) {
+    resized.setHudStyle(style);
+    resized.render();
+    assert.ok(!Canvas.last.operations.some((op) => op[0] === 'text' &&
+        (op[1] === '55' || op[1] === 'km/h' || op[1] === 'HIZ')));
+}
+resized.setHudStyle('ix');
+resized.setHudSpeed(true);
+resized.render();
+assert.strictEqual(resized.hudStyle, 'ix');
+assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'line').map((op) => op[1]),
+    ['#85c5ed', '#85c5ed']);
+assert.ok(Canvas.last.operations.some((op) => op[0] === 'text' && op[1] === '55'));
+resized.setHudStyle('i7');
+resized.setHudSpeed(true);
+now += 2001;
+resized.render();
+assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),
+    ['HV 82%', '--', 'km/h']);
+resized.setHudSize('standard');
+resized.setEnabled(true, true);
+assert.strictEqual(resizeClient.created[3].w, 260);
+assert.strictEqual(resizeClient.created[3].h, 96);
+resized.stop();
+
+const card = new OverlayController({ Client, Canvas, clock: () => now, log: { warn() {} } });
+card.setTheme('id9');
+card.setBatteryEnabled(true);
+card.setSpeed(400, now);
+card.setIndicators('both', now);
+card.setEnabled(false, true);
+Client.last.ready = true;
+Client.last.emit('ready');
+assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),
+    ['HIZ', 'HV --%', '<', '>', '400', 'km/h']);
+now += 2001;
+card.render();
+assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),
+    ['HIZ', 'HV --%', '--', 'km/h']);
+card.setBatteryEnabled(false);
+card.render();
+assert.ok(!Canvas.last.operations.some((op) => op[0] === 'text' && op[1].indexOf('HV ') === 0));
+card.setTheme('unknown');
+assert.strictEqual(card.theme, 'minimal');
+card.stop();
 console.log('iX HUD logic and renderer lifecycle: OK');
