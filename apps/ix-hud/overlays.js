@@ -2,6 +2,13 @@
 
 const { displayedSpeed, displayedIndicators, displayedBattery, targetSizes } = require('./logic');
 
+function layerSize(target, size, hudSize) {
+    const compact = target === 'hud' && hudSize === 'compact';
+    const width = target === 'hud' ? (compact ? 208 : 260) : 320;
+    const height = target === 'hud' ? (compact ? 77 : 96) : 128;
+    return { w: Math.min(size.w, width), h: Math.min(size.h, height) };
+}
+
 function OverlayController(options) {
     this.Client = options.Client;
     this.Canvas = options.Canvas;
@@ -18,6 +25,8 @@ function OverlayController(options) {
     this.battery = null;
     this.batteryEnabled = false;
     this.theme = 'minimal';
+    this.hudStyle = 'i7';
+    this.hudSize = 'standard';
     this.lastText = null;
 }
 
@@ -71,7 +80,9 @@ OverlayController.prototype.setEnabled = function (hud, widget) {
         cr.on('target', (name, state, holder, reason, guideDisabled, disabled) => {
             if (cr !== this.client || !this.enabled[name]) return;
             if (disabled) this.log.warn('Gosterge hedefi kapali: ' + name + ' ' + (reason || ''));
-            this.onStatus('Hedef ' + name + ': ' + (disabled ? 'kapali' : state));
+            if (!disabled && name === 'widget' && state === 'parked')
+                this.onStatus('Widget bekliyor; kadran menusunden secin');
+            else this.onStatus('Hedef ' + name + ': ' + (disabled ? 'kapali' : state));
         });
         cr.connect();
     } else if (this.client.ready) this.sync();
@@ -102,6 +113,24 @@ OverlayController.prototype.setTheme = function (theme) {
     }
 };
 
+OverlayController.prototype.setHudStyle = function (style) {
+    const selected = style === 'classic' || style === 'modern' ? style : 'i7';
+    if (this.hudStyle === selected) return;
+    this.hudStyle = selected;
+    this.lastText = null;
+};
+
+OverlayController.prototype.setHudSize = function (size) {
+    const selected = size === 'compact' ? 'compact' : 'standard';
+    if (this.hudSize === selected) return;
+    this.hudSize = selected;
+    if (this.client && this.layers.hud) {
+        this.client.drop(this.layers.hud);
+        delete this.layers.hud;
+    }
+    this.lastText = null;
+};
+
 OverlayController.prototype.sync = function () {
     const cr = this.client;
     if (!cr || !cr.ready) return;
@@ -117,8 +146,7 @@ OverlayController.prototype.sync = function () {
             this.onStatus('Gosterge hedefi bulunamadi: ' + target);
             return;
         }
-        const w = Math.min(size.w, target === 'hud' ? 260 : 320);
-        const h = Math.min(size.h, target === 'hud' ? 96 : 128);
+        const { w, h } = layerSize(target, size, this.hudSize);
         const x = Math.round((size.w - w) / 2);
         const y = target === 'hud' ? Math.round((size.h - h) / 2) : Math.round((size.h - h) / 2);
         const ref = cr.image({ target: target, klass: 'overlay', x: x, y: y, w: w, h: h,
@@ -151,16 +179,39 @@ OverlayController.prototype.render = function () {
     const text = displayedSpeed(this.sample, now);
     const indicators = displayedIndicators(this.indicators, now);
     const battery = this.batteryEnabled ? displayedBattery(this.battery, now) : null;
-    const key = text + ':' + indicators + ':' + this.theme + ':' + battery;
+    const key = text + ':' + indicators + ':' + this.theme + ':' + this.hudStyle + ':' + battery;
     if (key === this.lastText) return;
     this.lastText = key;
     Object.keys(this.layers).forEach((target) => {
         const size = this.targets[target];
-        const w = Math.min(size.w, target === 'hud' ? 260 : 320);
-        const h = Math.min(size.h, target === 'hud' ? 96 : 128);
+        const { w, h } = layerSize(target, size, this.hudSize);
         const canvas = new this.Canvas(w, h);
         canvas.clear([0, 0, 0, 0]);
-        if (target === 'widget' && this.theme === 'sport') {
+        if (target === 'hud' && this.hudStyle === 'i7') {
+            const sx = w / 260, sy = h / 96;
+            if (battery !== null)
+                canvas.text('HV ' + battery + '%', w / 2, 20 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
+            if (indicators === 'left' || indicators === 'both')
+                canvas.text('<', 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true });
+            if (indicators === 'right' || indicators === 'both')
+                canvas.text('>', w - 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true, align: 'right' });
+            canvas.text(text, w / 2, 76 * sy, 50 * sy, '#ffffff',
+                { literal: true, font: 'num', align: 'center' });
+            canvas.text('km/h', w / 2, 94 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
+        } else if (target === 'hud' && this.hudStyle === 'modern') {
+            const sx = w / 260, sy = h / 96;
+            if (battery !== null)
+                canvas.text('HV ' + battery + '%', w / 2, 20 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
+            if (indicators === 'left' || indicators === 'both')
+                canvas.text('<', 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true });
+            if (indicators === 'right' || indicators === 'both')
+                canvas.text('>', w - 18 * sx, 22 * sy, 20 * sy, '#53e084', { literal: true, align: 'right' });
+            canvas.polyline([[26 * sx, 30 * sy], [234 * sx, 30 * sy]], 1 * sy, '#a4b8c5');
+            canvas.text('HIZ', 15 * sx, 55 * sy, 13 * sy, '#ffffff', { literal: true });
+            canvas.text(text, w / 2, 82 * sy, 50 * sy, '#ffffff',
+                { literal: true, font: 'num', align: 'center' });
+            canvas.text('km/h', w - 15 * sx, 82 * sy, 14 * sy, '#ffffff', { literal: true, align: 'right' });
+        } else if (target === 'widget' && this.theme === 'sport') {
             const sx = w / 320, sy = h / 128;
             canvas.polyline([[66 * sx, 16 * sy], [36 * sx, 16 * sy], [12 * sx, 64 * sy],
                 [36 * sx, 112 * sy], [66 * sx, 112 * sy]], 3 * sx, '#368bd1');
@@ -177,15 +228,16 @@ OverlayController.prototype.render = function () {
             if (indicators === 'right' || indicators === 'both')
                 canvas.text('>', 245 * sx, 35 * sy, 20 * sy, '#53e084', { literal: true });
         } else {
-            canvas.text('HIZ', 14, 24, 16, '#ffffff', { literal: true });
-            canvas.text(text, 14, h - 15, target === 'hud' ? 45 : 64, '#ffffff', { literal: true, font: 'num' });
-            canvas.text('km/h', w - 12, h - 16, 16, '#ffffff', { literal: true, align: 'right' });
+            const sx = w / (target === 'hud' ? 260 : 320), sy = h / (target === 'hud' ? 96 : 128);
+            canvas.text('HIZ', 14 * sx, 24 * sy, 16 * sy, '#ffffff', { literal: true });
+            canvas.text(text, 14 * sx, h - 15 * sy, (target === 'hud' ? 45 : 64) * sy, '#ffffff', { literal: true, font: 'num' });
+            canvas.text('km/h', w - 12 * sx, h - 16 * sy, 16 * sy, '#ffffff', { literal: true, align: 'right' });
             if (battery !== null)
-                canvas.text('BAT ' + battery + '%', w / 2, 24, 13, '#ffffff', { literal: true, align: 'center' });
+                canvas.text('BAT ' + battery + '%', w / 2, 24 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
             if (indicators === 'left' || indicators === 'both')
-                canvas.text('<', w - 76, 26, 22, '#53e084', { literal: true });
+                canvas.text('<', w - 76 * sx, 26 * sy, 22 * sy, '#53e084', { literal: true });
             if (indicators === 'right' || indicators === 'both')
-                canvas.text('>', w - 35, 26, 22, '#53e084', { literal: true });
+                canvas.text('>', w - 35 * sx, 26 * sy, 22 * sy, '#53e084', { literal: true });
         }
         const pixels = Buffer.from(canvas.d.buffer, canvas.d.byteOffset, canvas.d.byteLength);
         if (!cr.pixels(this.layers[target], null, pixels)) {

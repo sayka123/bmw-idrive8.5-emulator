@@ -20,6 +20,8 @@ class Overlay {
     setBattery(sample) { this.battery = sample; }
     setBatteryEnabled(value) { this.batteryEnabled = value; }
     setTheme(theme) { this.theme = theme; }
+    setHudStyle(style) { this.hudStyle = style; }
+    setHudSize(size) { this.hudSize = size; }
     stop() { this.stopped = true; }
     render() {}
 }
@@ -29,7 +31,8 @@ class Battery {
     setEnabled(enabled) { this.enabled = enabled; }
     tick() {}
 }
-const canvas = { clear() { return this; }, text() {} };
+const drawnText = [];
+const canvas = { clear() { return this; }, text(value) { drawnText.push(value); } };
 const ctx = {
     ui: { image: () => Promise.resolve() },
     settings: { get: (name) => settings[name], onChange: (fn) => { onChange = fn; } },
@@ -63,6 +66,11 @@ const context = {
 };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../main.js'), 'utf8'), context);
 started.then(() => {
+    assert.ok(drawnText.includes('iX40 HUD'));
+    const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '../app.json'), 'utf8'));
+    assert.strictEqual(spec.title, 'iX40 HUD');
+    assert.strictEqual(spec.screens[0].title, 'iX40 HUD');
+    assert.strictEqual(spec.settings.find((entry) => entry.key === 'hudStyle').default, 'i7');
     assert.strictEqual(overlay, undefined);
     callbacks.statusCarSpeed2({ speedVehicleCentreOfGravity: 3200 });
     callbacks.StatusFunctionsIndicators({ activeFunctionIndicateDirection: 'TIPPBLINKEN_RECHTS' });
@@ -79,8 +87,12 @@ started.then(() => {
     battery.options.onSample({ value: 82, time: 10000 });
     assert.strictEqual(overlay.battery.value, 82);
     settings.theme = 'sport';
+    settings.hudSize = 'compact';
+    settings.hudStyle = 'classic';
     onChange();
     assert.strictEqual(overlay.theme, 'sport');
+    assert.strictEqual(overlay.hudSize, 'compact');
+    assert.strictEqual(overlay.hudStyle, 'classic');
     callbacks.statusCarSpeed2({ speedVehicleCentreOfGravity: 65535 });
     assert.strictEqual(overlay.speed.value, null);
     exit();

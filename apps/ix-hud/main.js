@@ -61,6 +61,8 @@ mgu.run({
             overlay.setBattery(batterySample);
             overlay.setBatteryEnabled(showBattery);
             overlay.setTheme(settings.get('theme'));
+            overlay.setHudStyle(settings.get('hudStyle'));
+            overlay.setHudSize(settings.get('hudSize'));
             overlay.setEnabled(hud, cluster);
             configureBattery();
         }
@@ -96,14 +98,14 @@ mgu.run({
 
         async function render() {
             const c = ctx.canvas(1600, 520).clear('#10151d');
-            c.text('iX HUD / ON GOSTERGE', 48, 86, 45, '#ffffff', { literal: true });
+            c.text('iX40 HUD', 48, 86, 45, '#ffffff', { literal: true });
             c.text('HIZ: ' + displayedSpeed(sample, monotonicMs()) + ' km/h', 48, 185, 52, '#ffffff', { literal: true });
             if (settings.get('battery') === true)
                 c.text('HV BATARYA: ' + displayedBattery(batterySample, monotonicMs()) + ' %', 600, 185, 36, '#ffffff', { literal: true });
             c.text(status, 48, 265, 26, '#ffffff', { literal: true });
             c.text('Deneysel: yalnizca park halinde test edin.', 48, 340, 26, '#ffffff', { literal: true });
             c.text('BMW gostergeleri ve uyarilari esas alin.', 48, 390, 26, '#ffffff', { literal: true });
-            c.text('Ayarlar: HUD, on gosterge ve tema.', 48, 440, 26, '#ffffff', { literal: true });
+            c.text('Ayarlar: HUD boyutu, on gosterge ve tema.', 48, 440, 26, '#ffffff', { literal: true });
             await ui.image('MAIN_GFX', c);
         }
         ctx.loop('MAIN', 2, render);
