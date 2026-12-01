@@ -14,6 +14,9 @@ assert.strictEqual(logic.decodeSpeed({}), null);
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 3000), '100');
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 3001), '--');
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 999), '--');
+assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, NaN), '--');
+assert.strictEqual(logic.displayedSpeed({ value: -1, time: 1000 }, 1000), '--');
+assert.strictEqual(logic.displayedSpeed({ value: 401, time: 1000 }, 1000), '--');
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'WARNBLINKEN_MANUELL' }), 'both');
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'TIPPBLINKEN_LINKS' }), 'left');
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'BLINKEN_AUS' }), 'off');
@@ -23,6 +26,8 @@ assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 24 
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'FAS_RICHTUNGSBLINKEN_HIGHPRIO_RECHTS' }), 'right');
 assert.strictEqual(logic.decodeIndicators({ activeFunctionIndicateDirection: 'unknown' }), null);
 assert.strictEqual(logic.displayedIndicators({ value: 'left', time: 1000 }, 3001), null);
+assert.strictEqual(logic.displayedIndicators({ value: 'left', time: 1000 }, NaN), null);
+assert.strictEqual(logic.displayedIndicators({ value: 'invalid', time: 1000 }, 1000), null);
 assert.deepStrictEqual(logic.targetSizes('map:874x749,hud:353x203,widget:2240x896'),
     { hud: { w: 353, h: 203 }, widget: { w: 2240, h: 896 } });
 

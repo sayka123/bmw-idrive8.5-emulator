@@ -10,7 +10,9 @@ function decodeSpeed(value) {
 
 function displayedSpeed(sample, now) {
     if (!sample || typeof sample.value !== 'number' || !isFinite(sample.value) ||
+        sample.value < 0 || sample.value > 400 ||
         typeof sample.time !== 'number' || !isFinite(sample.time) ||
+        typeof now !== 'number' || !isFinite(now) ||
         now < sample.time || now - sample.time > MAX_AGE_MS) return '--';
     return String(Math.round(sample.value));
 }
@@ -32,7 +34,9 @@ function decodeIndicators(value) {
 }
 
 function displayedIndicators(sample, now) {
-    if (!sample || typeof sample.time !== 'number' || !isFinite(sample.time) ||
+    if (!sample || ['left', 'right', 'both', 'off'].indexOf(sample.value) === -1 ||
+        typeof sample.time !== 'number' || !isFinite(sample.time) ||
+        typeof now !== 'number' || !isFinite(now) ||
         now < sample.time || now - sample.time > MAX_AGE_MS) return null;
     return sample.value;
 }

@@ -6,8 +6,10 @@ verisi üretilmez. İki görünüm de ilk kurulumda kapalıdır.
 
 **Araçta doğrulanmadı:** hız, BMW'nin hız göstergesi değil, araçtan gelen
 `speedVehicleCentreOfGravity` sinyalinin bir uygulama yorumudur. Ölçeği ve sinyal
-okları iX'te doğrulanmamıştır. 400 km/h üzerindeki, geçersiz veya iki saniyeden
-eski hız `--` olur;
+okları iX'te doğrulanmamıştır. 400 km/h üzerindeki, geçersiz veya son
+tesliminden itibaren iki saniye geçmiş hız `--` olur. Bu süre aracın
+veriyi ürettiği zamanı ölçmez: gecikmiş veya sırasız yanıtlar yeni veri
+gibi görünebilir. Bu yüzden hızın güncel veya doğru olduğu garanti edilmez;
 sinyal değeri eskidiğinde oklar kaldırılır. Sinyal olayı yalnızca değişimde
 geliyorsa iki saniyeden uzun yanık kalan ok erken kaybolabilir. BMW'nin kendi
 göstergelerini ve uyarılarını esas alın; sadece park halinde inceleyin.
@@ -38,10 +40,10 @@ checkout'u ve Python 3 ile Node.js gereklidir:
 ```sh
 node apps/ix-hud/tests/test.js
 node apps/ix-hud/tests/test-main.js
-python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.1.3
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.1.4
 ```
 
-`.local/ix-hud-0.1.3/sayka_ix_display@0.1.3.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+`.local/ix-hud-0.1.4/sayka_ix_display@0.1.4.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
 yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
 Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
 veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi
