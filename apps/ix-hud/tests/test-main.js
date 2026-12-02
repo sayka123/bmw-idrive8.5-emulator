@@ -283,6 +283,11 @@ started.then(async () => {
     assert.ok(drawnText.includes('82 %'));
     assert.ok(drawnColors.some((entry) => entry.value === '82 %' && entry.size === 26));
     assert.ok(drawnRects.some((r) => r.color === '#85c5ed' && r.w === Math.round(450 * 0.82)));
+    battery.options.onReady();
+    drawnText.length = 0;
+    await screenRender();
+    assert.ok(!drawnText.includes('Batarya servisi baslatilamadi'),
+        'successful battery service initialization clears the old error');
     battery.options.onSample({ value: 82, time: -20000 });
     drawnText.length = 0;
     drawnRects.length = 0;
