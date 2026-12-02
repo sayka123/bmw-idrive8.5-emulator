@@ -6,7 +6,7 @@ const { setImage } = require('./kit/record');
 const Car = require('./kit/car');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
 const { Battery } = require('./battery');
-const { decodeSpeed, displayedSpeed, decodeIndicators, displayedBattery, driveReady,
+const { decodeSpeed, displayedSpeed, speedUnitLabel, decodeIndicators, displayedBattery, driveReady,
     decodeOutsideTemperature, pressureUnit, decodePressure, displayedSensor, displayedPressure,
     decodeGearStage, decodePowertrainStage, reconciledGear, batteryBar } = require('./logic');
 const OverlayController = require('./overlays');
@@ -252,6 +252,7 @@ mgu.run({
             overlay.setHudStyle(settings.get('hudStyle'));
             overlay.setHudSize(settings.get('hudSize'));
             overlay.setHudSpeed(settings.get('hudSpeed') !== false);
+            overlay.setSpeedUnit(settings.get('speedUnit'));
             overlay.setEnabled(hud, cluster);
             configureBattery();
         }
@@ -348,13 +349,16 @@ mgu.run({
             const outside = displayedSensor(outsideSample, now, 1);
             const tyres = ['FLH', 'FRH', 'RLH', 'RRH'].map((wheel) =>
                 displayedPressure(tyreSamples[wheel], pressureUnits, now));
-            const speed = displayedSpeed(sample, now);
+            const speedKmh = displayedSpeed(sample, now);
+            const speedUnit = settings.get('speedUnit');
+            const speedLabel = speedUnitLabel(speedUnit);
+            const speed = displayedSpeed(sample, now, speedUnit);
             const gear = reconciledGear(selectorSample, powertrainSample, now);
-            const speedColor = speed !== '--' && Number(speed) > 140 ? '#ff6876' : '#ffffff';
-            if (speed === '--') speedAnimation = null;
+            const speedColor = speedKmh !== '--' && Number(speedKmh) > 140 ? '#ff6876' : '#ffffff';
+            if (speedKmh === '--') speedAnimation = null;
             else {
                 if (!speedAnimation) speedAnimation = { from: 0, target: 0, start: now, value: 0 };
-                speedAnimation = batteryBar(speedAnimation, Number(speed) > 140 ? 100 : 0, now);
+                speedAnimation = batteryBar(speedAnimation, Number(speedKmh) > 140 ? 100 : 0, now);
             }
             const speedEmphasis = speedAnimation ? speedAnimation.value / 100 : 0;
             const batteryEnabled = settings.get('battery') === true;
@@ -367,20 +371,20 @@ mgu.run({
             const message = batteryEnabled && settings.get('bevConfirmed') !== true ?
                 'Batarya icin tam elektrikli arac onayi gerekli' :
                 batteryEnabled && batteryError ? batteryError : status;
-            const key = JSON.stringify([speed, gear, outside, tyres, batteryEnabled, batteryValue,
-                batteryFill, speedEmphasis, light, message]);
+            const key = JSON.stringify([speed, speedKmh, speedLabel, gear, outside, tyres, batteryEnabled,
+                batteryValue, batteryFill, speedEmphasis, light, message]);
             if (key === lastFrameKey && now >= lastFrameTime && now - lastFrameTime < 1000) return;
             const generation = frameGeneration;
             const c = ctx.canvas(1600, 520).clear('#0b111c');
             if (art && art.full) {
                 drawPicture(c, 0, 0, 1600, 520);
                 drawFullHeadlights(c, light);
-                if (speed !== '--' && Number(speed) >= 150) drawBrand(c);
+                if (speedKmh !== '--' && Number(speedKmh) >= 150) drawBrand(c);
                 c.text('DEKORATIF GORSEL', 800, 25, 16, '#c2d0e0', { literal: true, align: 'center' });
                 c.text(speed, 220, 239, Math.round(112 + 20 * speedEmphasis), speedColor,
                     { literal: true, font: 'num', align: 'center' });
-                c.text('km/h', 220, 282, 26, '#e3b2bf', { literal: true, align: 'center' });
-                drawSpeedLines(c, speed, true);
+                c.text(speedLabel, 220, 282, 26, '#e3b2bf', { literal: true, align: 'center' });
+                drawSpeedLines(c, speedKmh, true);
                 drawBattery(c, 40, 385, batteryEnabled, batteryValue, batteryFill);
                 drawMapPlaceholder(c, 1128, 125, 412, 150);
                 c.fillRect(0, 426, 1600, 94, '#0b111c');
@@ -401,15 +405,15 @@ mgu.run({
                 return;
             }
             c.gradientRect(0, 0, 1600, 520, [[0, '#1a293b'], [0.5, '#0d1726'], [1, '#080e18']]);
-            if (speed !== '--' && Number(speed) >= 150) drawBrand(c);
+            if (speedKmh !== '--' && Number(speedKmh) >= 150) drawBrand(c);
             drawCard(c, 32, 112, 1536, 168);
             c.fillRect(519, 138, 1, 116, '#536b83');
             c.fillRect(999, 138, 1, 116, '#536b83');
             c.text('HIZ', 56, 140, 20, '#c2d0e0', { literal: true });
             c.text(speed, 56, 240, Math.round(92 + 16 * speedEmphasis), speedColor,
                 { literal: true, font: 'num' });
-            c.text('km/h', 300, 240, 26, '#c2d0e0', { literal: true });
-            drawSpeedLines(c, speed, false);
+            c.text(speedLabel, 300, 240, 26, '#c2d0e0', { literal: true });
+            drawSpeedLines(c, speedKmh, false);
             drawMapPlaceholder(c, 532, 120, 454, 148);
             c.text('LASTIK BASINCI', 1032, 149, 22, '#c2d0e0', { literal: true });
             drawTyre(c, 1032, 199, 'ON SOL', tyres[0]);

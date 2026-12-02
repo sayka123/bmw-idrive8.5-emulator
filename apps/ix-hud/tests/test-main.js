@@ -6,7 +6,7 @@ const path = require('path');
 const vm = require('vm');
 const logic = require('../logic');
 
-const settings = { hud: false, cluster: false, battery: false, theme: 'minimal' };
+const settings = { hud: false, cluster: false, battery: false, theme: 'minimal', speedUnit: 'kmh' };
 const callbacks = {};
 let onChange;
 let started;
@@ -30,6 +30,7 @@ class Overlay {
     setHudStyle(style) { this.hudStyle = style; }
     setHudSize(size) { this.hudSize = size; }
     setHudSpeed(enabled) { this.hudSpeed = enabled; }
+    setSpeedUnit(unit) { this.speedUnit = unit; }
     stop() { this.stopped = true; }
     render() {}
 }
@@ -167,6 +168,7 @@ started.then(async () => {
     assert.strictEqual(spec.title, 'iX40 HUD');
     assert.strictEqual(spec.screens[0].title, 'iX40 HUD');
     assert.strictEqual(spec.settings.find((entry) => entry.key === 'hudStyle').default, 'i7');
+    assert.strictEqual(spec.settings.find((entry) => entry.key === 'speedUnit').default, 'kmh');
     assert.strictEqual(overlay, undefined);
     for (const [speed, visible] of [[149, false], [150, true], [151, true], [0, false]]) {
         callbacks.statusCarSpeed2({ speedVehicleCentreOfGravity: speed * 64 });
@@ -181,6 +183,22 @@ started.then(async () => {
         await screenRender();
         assert.ok(drawnColors.some((entry) => entry.value === String(speed) && entry.color === expectedColor));
     }
+    settings.speedUnit = 'mph';
+    onChange();
+    callbacks.statusCarSpeed2({ speedVehicleCentreOfGravity: 100 * 64 });
+    drawnText.length = 0;
+    drawnColors.length = 0;
+    await screenRender();
+    assert.ok(drawnText.includes('62'));
+    assert.ok(drawnText.includes('mph'));
+    assert.ok(!drawnText.includes('km/h'));
+    callbacks.statusCarSpeed2({ speedVehicleCentreOfGravity: 141 * 64 });
+    drawnColors.length = 0;
+    await screenRender();
+    assert.ok(drawnColors.some((entry) => entry.value === '88' && entry.color === '#ff6876'),
+        'speed styling thresholds remain based on the km/h signal');
+    settings.speedUnit = 'kmh';
+    onChange();
     for (const [speed, count, color] of [[0, 0, '#62c7ff'], [15, 1, '#62c7ff'],
         [16, 2, '#62c7ff'], [140, 10, '#62c7ff'], [141, 10, '#ff6876'],
         [150, 10, '#ff6876'], [400, 10, '#ff6876']]) {
@@ -253,6 +271,7 @@ started.then(async () => {
     settings.hud = true;
     onChange();
     assert.deepStrictEqual(overlay.enabled, [true, false]);
+    assert.strictEqual(overlay.speedUnit, 'kmh');
     assert.strictEqual(overlay.speed.value, 50);
     assert.strictEqual(overlay.indicators.value, 'right');
     assert.strictEqual(battery.enabled, false);
@@ -321,11 +340,13 @@ started.then(async () => {
     settings.hudSize = 'compact';
     settings.hudStyle = 'ix';
     settings.hudSpeed = false;
+    settings.speedUnit = 'mph';
     onChange();
     assert.strictEqual(overlay.theme, 'sport');
     assert.strictEqual(overlay.hudSize, 'compact');
     assert.strictEqual(overlay.hudStyle, 'ix');
     assert.strictEqual(overlay.hudSpeed, false);
+    assert.strictEqual(overlay.speedUnit, 'mph');
     callbacks.statusCarSpeed2({ speedVehicleCentreOfGravity: 65535 });
     assert.strictEqual(overlay.speed.value, null);
     exit();

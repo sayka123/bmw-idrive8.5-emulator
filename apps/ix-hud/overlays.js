@@ -1,6 +1,6 @@
 'use strict';
 
-const { displayedSpeed, displayedIndicators, displayedBattery, targetSizes } = require('./logic');
+const { displayedSpeed, speedUnitLabel, displayedIndicators, displayedBattery, targetSizes } = require('./logic');
 
 function layerSize(target, size, hudSize) {
     const compact = target === 'hud' && hudSize === 'compact';
@@ -29,6 +29,7 @@ function OverlayController(options) {
     this.hudStyle = 'i7';
     this.hudSize = 'standard';
     this.hudSpeed = true;
+    this.speedUnit = 'kmh';
     this.lastText = null;
 }
 
@@ -139,6 +140,14 @@ OverlayController.prototype.setHudSpeed = function (enabled) {
     this.lastText = null;
 };
 
+OverlayController.prototype.setSpeedUnit = function (unit) {
+    const selected = unit === 'mph' ? 'mph' : 'kmh';
+    if (this.speedUnit === selected) return;
+    this.speedUnit = selected;
+    this.lastText = null;
+    this.render();
+};
+
 OverlayController.prototype.sync = function () {
     const cr = this.client;
     if (!cr || !cr.ready) return;
@@ -184,10 +193,12 @@ OverlayController.prototype.render = function () {
     const cr = this.client;
     if (!cr || !cr.ready) return;
     const now = this.clock();
-    const text = displayedSpeed(this.sample, now);
+    const text = displayedSpeed(this.sample, now, this.speedUnit);
+    const unitLabel = speedUnitLabel(this.speedUnit);
     const indicators = displayedIndicators(this.indicators, now);
     const battery = this.batteryEnabled ? displayedBattery(this.battery, now) : null;
-    const key = text + ':' + indicators + ':' + this.theme + ':' + this.hudStyle + ':' + this.hudSpeed + ':' + battery;
+    const key = text + ':' + unitLabel + ':' + indicators + ':' + this.theme + ':' + this.hudStyle + ':' +
+        this.hudSpeed + ':' + battery;
     if (key === this.lastText) return;
     this.lastText = key;
     Object.keys(this.layers).forEach((target) => {
@@ -207,7 +218,7 @@ OverlayController.prototype.render = function () {
                 canvas.polyline([[32 * sx, 33 * sy], [228 * sx, 33 * sy]], 1 * sy, '#a4b8c5');
                 canvas.text(text, 130 * sx, 78 * sy, 48 * sy, '#ffffff',
                     { literal: true, font: 'num', align: 'right' });
-                canvas.text('km/h', 140 * sx, 78 * sy, 13 * sy, '#ffffff', { literal: true });
+                canvas.text(unitLabel, 140 * sx, 78 * sy, 13 * sy, '#ffffff', { literal: true });
             }
         } else if (target === 'hud' && this.hudStyle === 'ix') {
             const sx = w / 260, sy = h / 96;
@@ -224,7 +235,7 @@ OverlayController.prototype.render = function () {
                     [246 * sx, 82 * sy], [234 * sx, 82 * sy]], 1 * sy, '#85c5ed');
                 canvas.text(text, 130 * sx, 78 * sy, 48 * sy, '#ffffff',
                     { literal: true, font: 'num', align: 'right' });
-                canvas.text('km/h', 140 * sx, 78 * sy, 13 * sy, '#ffffff', { literal: true });
+                canvas.text(unitLabel, 140 * sx, 78 * sy, 13 * sy, '#ffffff', { literal: true });
             }
         } else if (target === 'hud' && this.hudStyle === 'modern') {
             const sx = w / 260, sy = h / 96;
@@ -239,7 +250,7 @@ OverlayController.prototype.render = function () {
                 canvas.text('HIZ', 15 * sx, 55 * sy, 13 * sy, '#ffffff', { literal: true });
                 canvas.text(text, w / 2, 82 * sy, 50 * sy, '#ffffff',
                     { literal: true, font: 'num', align: 'center' });
-                canvas.text('km/h', w - 15 * sx, 82 * sy, 14 * sy, '#ffffff', { literal: true, align: 'right' });
+                canvas.text(unitLabel, w - 15 * sx, 82 * sy, 14 * sy, '#ffffff', { literal: true, align: 'right' });
             }
         } else if (target === 'widget' && this.theme === 'id9') {
             const sx = w / 320, sy = h / 128;
@@ -259,7 +270,7 @@ OverlayController.prototype.render = function () {
                 canvas.text('>', 130 * sx, 28 * sy, 20 * sy, '#53e084', { literal: true });
             canvas.text(text, 160 * sx, 91 * sy, 52 * sy, '#ffffff',
                 { literal: true, font: 'num', align: 'right' });
-            canvas.text('km/h', 171 * sx, 91 * sy, 14 * sy, '#ffffff', { literal: true });
+            canvas.text(unitLabel, 171 * sx, 91 * sy, 14 * sy, '#ffffff', { literal: true });
             canvas.polyline([[22 * sx, 110 * sy], [298 * sx, 110 * sy]], 2 * sy, '#72bdf2');
         } else if (target === 'widget' && this.theme === 'sport') {
             const sx = w / 320, sy = h / 128;
@@ -270,7 +281,7 @@ OverlayController.prototype.render = function () {
             canvas.text('HIZ', w / 2, 31 * sy, 16 * sy, '#ffffff', { literal: true, align: 'center' });
             canvas.text(text, w / 2, 88 * sy, 50 * sy, '#ffffff',
                 { literal: true, font: 'num', align: 'center' });
-            canvas.text('km/h', w / 2, 110 * sy, 15 * sy, '#ffffff', { literal: true, align: 'center' });
+            canvas.text(unitLabel, w / 2, 110 * sy, 15 * sy, '#ffffff', { literal: true, align: 'center' });
             if (battery !== null)
                 canvas.text('BAT ' + battery + '%', w / 2, 14 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });
             if (indicators === 'left' || indicators === 'both')
@@ -282,7 +293,7 @@ OverlayController.prototype.render = function () {
             if (target !== 'hud' || this.hudSpeed) {
                 canvas.text('HIZ', 14 * sx, 24 * sy, 16 * sy, '#ffffff', { literal: true });
                 canvas.text(text, 14 * sx, h - 15 * sy, (target === 'hud' ? 45 : 64) * sy, '#ffffff', { literal: true, font: 'num' });
-                canvas.text('km/h', w - 12 * sx, h - 16 * sy, 16 * sy, '#ffffff', { literal: true, align: 'right' });
+                canvas.text(unitLabel, w - 12 * sx, h - 16 * sy, 16 * sy, '#ffffff', { literal: true, align: 'right' });
             }
             if (battery !== null)
                 canvas.text('BAT ' + battery + '%', w / 2, 24 * sy, 13 * sy, '#ffffff', { literal: true, align: 'center' });

@@ -5,6 +5,11 @@ const BATTERY_MAX_AGE_MS = 25000;
 const CONDITION_MAX_AGE_MS = 60000;
 const SENSOR_MAX_AGE_MS = 30000;
 const UNIT_MAX_AGE_MS = 120000;
+const KMH_PER_MPH = 1.609344;
+
+function speedUnitLabel(unit) {
+    return unit === 'mph' ? 'mph' : 'km/h';
+}
 
 function fresh(sample, now, maxAge) {
     return !!sample && typeof sample.time === 'number' && isFinite(sample.time) &&
@@ -101,13 +106,14 @@ function decodeSpeed(value) {
     return raw / 64;
 }
 
-function displayedSpeed(sample, now) {
+function displayedSpeed(sample, now, unit) {
     if (!sample || typeof sample.value !== 'number' || !isFinite(sample.value) ||
         sample.value < 0 || sample.value > 400 ||
         typeof sample.time !== 'number' || !isFinite(sample.time) ||
         typeof now !== 'number' || !isFinite(now) ||
         now < sample.time || now - sample.time > MAX_AGE_MS) return '--';
-    return String(Math.round(sample.value));
+    const value = unit === 'mph' ? sample.value / KMH_PER_MPH : sample.value;
+    return String(Math.round(value));
 }
 
 function decodeIndicators(value) {
@@ -154,6 +160,6 @@ function targetSizes(targets) {
     return result;
 }
 
-module.exports = { decodeSpeed, displayedSpeed, decodeIndicators, displayedIndicators, displayedBattery,
+module.exports = { decodeSpeed, displayedSpeed, speedUnitLabel, decodeIndicators, displayedIndicators, displayedBattery,
     driveReady, targetSizes, decodeOutsideTemperature, pressureUnit, decodePressure, displayedSensor, displayedPressure,
     decodeGearStage, decodePowertrainStage, displayedGear, reconciledGear, batteryBar };
