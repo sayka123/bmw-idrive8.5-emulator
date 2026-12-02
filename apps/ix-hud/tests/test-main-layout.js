@@ -15,12 +15,21 @@ const environment = {};
 const artData = process.argv[4] ? require(path.resolve(process.argv[4])) : null;
 
 class RecordingCanvas extends Canvas {
-    constructor(w, h) { super(w, h); this.textLayers = []; this.cards = 0; }
+    constructor(w, h) { super(w, h); this.textLayers = []; this.cards = 0; this.tyreRings = 0; this.speedLines = []; }
     card(...args) { this.cards++; return super.card(...args); }
+    polyline(...args) {
+        if (args[1] === 9 && (args[2] === '#62c7ff' || args[2] === '#ff6876'))
+            this.speedLines.push(args);
+        return super.polyline(...args);
+    }
+    arc(...args) {
+        if (args[6] === '#8aa5b7') this.tyreRings++;
+        return super.arc(...args);
+    }
     text(value, x, y, size, color, options) {
         const layer = new Canvas(this.w, this.h).clear([0, 0, 0, 0]);
         layer.text(value, x, y, size, color, options);
-        this.textLayers.push({ value, pixels: layer.d });
+        this.textLayers.push({ value, x, y, color, pixels: layer.d });
         return super.text(value, x, y, size, color, options);
     }
 }
@@ -85,10 +94,25 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../main.js'), 'utf8'), 
 });
 start.then(async () => {
     callbacks.statusCarSpeed2({ speedVehicleCentreOfGravity: 25600 });
+    callbacks.ExteriorTemperature({ temperatureExterior: 0 });
+    callbacks.statusNewCurrentUnitsStatusExt({ unitOfMeasurementAirPressure: 'BAR' });
+    callbacks.statusTyrePressure({ actualValuePressureTyreFLH: 60, actualValuePressureTyreFRH: 60,
+        actualValuePressureTyreRLH: 60, actualValuePressureTyreRRH: 60 });
     battery.onSample({ value: 100, time: 10000 });
     battery.onError('Batarya servisi baslatilamadi; uygulamayi yeniden baslatin');
     await render();
+    now = 11000;
+    await render();
     const { w, h, textLayers } = lastCanvas;
+    assert.ok(textLayers.some((layer) => layer.value === '400' && layer.color === '#ff6876'));
+    assert.strictEqual(lastCanvas.speedLines.length, 10);
+    assert.ok(lastCanvas.speedLines.every((line) => line[2] === '#ff6876' &&
+        line[0][0][0] < 150 && line[0][1][1] < line[0][0][1]));
+    assert.strictEqual(lastCanvas.tyreRings, 4);
+    assert.ok(textLayers.some((layer) => layer.value === 'DIS HAVA  -40.0 C'));
+    for (const label of ['ON SOL', 'ON SAG', 'ARKA SOL', 'ARKA SAG'])
+        assert.ok(textLayers.some((layer) => layer.value === label));
+    assert.strictEqual(textLayers.filter((layer) => layer.value === '6.0 bar').length, 4);
     for (let i = 0; i < textLayers.length; i++) {
         let visible = 0;
         for (let y = 0; y < h; y++) {
@@ -103,21 +127,34 @@ start.then(async () => {
         }
         assert.ok(visible > 0, `${textLayers[i].value}: not visible`);
     }
+    callbacks.statusTyrePressure({ actualValuePressureTyreFLH: 24, actualValuePressureTyreFRH: 25,
+        actualValuePressureTyreRLH: 26, actualValuePressureTyreRRH: 27 });
+    await render();
+    for (const [label, value] of [['ON SOL', '2.4 bar'], ['ON SAG', '2.5 bar'],
+        ['ARKA SOL', '2.6 bar'], ['ARKA SAG', '2.7 bar']]) {
+        const labelLayer = lastCanvas.textLayers.find((layer) => layer.value === label);
+        const valueLayer = lastCanvas.textLayers.find((layer) => layer.value === value);
+        assert.ok(labelLayer && valueLayer, `${label}: missing value`);
+        assert.strictEqual(valueLayer.x, labelLayer.x);
+        assert.strictEqual(valueLayer.y - labelLayer.y, 23);
+    }
+    callbacks.statusTyrePressure({ actualValuePressureTyreFLH: 60, actualValuePressureTyreFRH: 60,
+        actualValuePressureTyreRLH: 60, actualValuePressureTyreRRH: 60 });
+    now = 10000;
     if (artData && artData.layout === 'full') {
         assert.ok(textLayers.some((layer) => layer.value === '400'));
         assert.ok(textLayers.some((layer) => layer.value === '100 %'));
-        assert.strictEqual(lastCanvas.cards, 0);
+        assert.ok(textLayers.some((layer) => layer.value === 'HARITA BAGLI DEGIL'));
         battery.onSample({ value: 82, time: 10000 });
         await render();
         assert.ok(lastCanvas.textLayers.some((layer) => layer.value === '82 %'));
         settings.battery = false;
         await render();
-        assert.ok(lastCanvas.textLayers.some((layer) => layer.value === '-- %'));
-        assert.ok(lastCanvas.textLayers.some((layer) => layer.value === 'HV BATARYA KAPALI'));
+        assert.ok(lastCanvas.textLayers.some((layer) => layer.value === 'KAPALI'));
         settings.battery = true;
         battery.onSample(null);
         await render();
-        assert.ok(lastCanvas.textLayers.some((layer) => layer.value === '-- %'));
+        assert.ok(lastCanvas.textLayers.some((layer) => layer.value === 'VERI YOK'));
         battery.onSample({ value: 100, time: 10000 });
     }
     if (!artData || artData.layout === 'full') {

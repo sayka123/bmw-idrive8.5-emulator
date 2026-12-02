@@ -6,7 +6,8 @@ const { setImage } = require('./kit/record');
 const Car = require('./kit/car');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
 const { Battery } = require('./battery');
-const { decodeSpeed, displayedSpeed, decodeIndicators, displayedBattery, driveReady } = require('./logic');
+const { decodeSpeed, displayedSpeed, decodeIndicators, displayedBattery, driveReady,
+    decodeOutsideTemperature, pressureUnit, decodePressure, displayedSensor, displayedPressure, batteryBar } = require('./logic');
 const OverlayController = require('./overlays');
 const carArt = require('./car-art');
 const zlib = require('zlib');
@@ -123,6 +124,59 @@ function drawFullHeadlights(c, light) {
     });
 }
 
+function drawMapPlaceholder(c, x, y, w, h) {
+    c.card(x, y, w, h, 48, [[0, '#536d82'], [1, '#263a4d']]);
+    c.card(x + 2, y + 2, w - 4, h - 4, 46, [[0, '#253b50'], [1, '#101e2c']]);
+    c.text('HARITA', x + w / 2, y + 48, 20, '#c2d0e0', { literal: true, align: 'center' });
+    c.text('HARITA BAGLI DEGIL', x + w / 2, y + 95, 23, '#ffffff', { literal: true, align: 'center' });
+}
+
+function drawBrand(c) {
+    c.text('iX', 40, 62, 43, '#a3dfff', { literal: true });
+    c.text('SPORT', 80, 62, 43, '#ff8491', { literal: true });
+    c.fillRect(40, 69, 40, 3, '#4bb7ed');
+    c.fillRect(80, 69, 122, 3, '#eb6478');
+}
+
+function drawSpeedLines(c, speed, full) {
+    if (speed === '--') return;
+    const count = Math.min(10, Math.ceil(Number(speed) / 15));
+    const color = Number(speed) > 140 ? '#ff6876' : '#62c7ff';
+    const point = (t) => {
+        if (!full) return [48, 272 - 160 * t];
+        if (t <= 0.7) return [146 - 107 * t / 0.7, 355 - 195 * t / 0.7];
+        return [39 + 34 * (t - 0.7) / 0.3, 160 - 62 * (t - 0.7) / 0.3];
+    };
+    for (let i = 0; i < count; i++) {
+        c.polyline([point(i / 10), point((i === 9 ? 10 : i + 0.35) / 10)], 9, color);
+    }
+}
+
+function drawBattery(c, x, y, enabled, value, animated) {
+    c.text('HV BATARYA', x, y, 20, '#c2d0e0', { literal: true });
+    const status = !enabled ? 'KAPALI' : value === '--' ? 'VERI YOK' : value + ' %';
+    c.text(status, x + 460, y, 26, '#ffffff', { literal: true, align: 'right' });
+    c.roundRect(x, y + 9, 460, 16, 8, '#536f85');
+    c.roundRect(x + 2, y + 11, 456, 12, 6, '#142738');
+    if (animated !== null) {
+        const width = Math.round(450 * animated / 100);
+        if (width > 0) c.fillRect(x + 5, y + 13, width, 8, '#85c5ed');
+    }
+}
+
+function drawTyre(c, x, y, label, value) {
+    const cx = x + 14, cy = y - 8;
+    c.arc(cx, cy, 0, 14, 0, 360, '#09121d');
+    c.arc(cx, cy, 10, 13, 0, 360, '#617b8d');
+    c.arc(cx, cy, 0, 9, 0, 360, '#1d3447');
+    c.arc(cx, cy, 7, 9, 0, 360, '#8aa5b7');
+    c.polyline([[cx - 6, cy], [cx + 6, cy]], 2, '#8aa5b7');
+    c.polyline([[cx, cy - 6], [cx, cy + 6]], 2, '#8aa5b7');
+    c.arc(cx, cy, 0, 2, 0, 360, '#d4e5ef');
+    c.text(label, x + 38, y - 10, 15, '#c2d0e0', { literal: true });
+    c.text(value + ' bar', x + 38, y + 13, 23, '#ffffff', { literal: true });
+}
+
 mgu.run({
     async start(ctx) {
         const { ui, settings, log } = ctx;
@@ -131,6 +185,11 @@ mgu.run({
         let indicatorSample = null;
         let batterySample = null;
         let conditionSample = null;
+        let outsideSample = null;
+        let pressureUnits = null;
+        let tyreSamples = {};
+        let batteryAnimation = null;
+        let speedAnimation = null;
         let readySince = null;
         let batteryError = '';
         let status = 'HUD ve on gosterge kapali';
@@ -202,6 +261,38 @@ mgu.run({
             if (subscription.error) log.warn('Sinyal oklari: ' + subscription.error);
         }).catch((e) => log.warn('Sinyal oklari: ' + e.message));
 
+        ctx.signals.watch('de.bmw.infrastructure.EnvironmentalInformation', '1', {
+            ExteriorTemperature: (value) => {
+                const temperature = decodeOutsideTemperature(value);
+                outsideSample = temperature === null ? null : { value: temperature, time: monotonicMs() };
+            }
+        }, log).then((subscription) => {
+            if (subscription.error) log.warn('Dis hava: ' + subscription.error);
+        }).catch((e) => log.warn('Dis hava: ' + e.message));
+
+        ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle', '1', {
+            statusNewCurrentUnitsStatusExt: (value) => {
+                const unit = pressureUnit(value);
+                if (!pressureUnits || pressureUnits.value !== unit) tyreSamples = {};
+                pressureUnits = unit ? { value: unit, time: monotonicMs() } : null;
+            }
+        }, log, { pollMs: 30000 }).then((subscription) => {
+            if (subscription.error) log.warn('Lastik birimi: ' + subscription.error);
+        }).catch((e) => log.warn('Lastik birimi: ' + e.message));
+
+        ctx.signals.watch('de.bmw.infotainment.vehicle.TPMS', '1', {
+            statusTyrePressure: (value) => {
+                const now = monotonicMs();
+                ['FLH', 'FRH', 'RLH', 'RRH'].forEach((wheel) => {
+                    const unit = pressureUnits && pressureUnits.value;
+                    const pressure = decodePressure(value && value['actualValuePressureTyre' + wheel], unit);
+                    tyreSamples[wheel] = pressure === null ? null : { value: pressure, time: now, unit: unit };
+                });
+            }
+        }, log, { pollMs: 10000 }).then((subscription) => {
+            if (subscription.error) log.warn('Lastik basinci: ' + subscription.error);
+        }).catch((e) => log.warn('Lastik basinci: ' + e.message));
+
         ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', {
             VehicleCondition: (value) => {
                 const now = monotonicMs();
@@ -227,69 +318,71 @@ mgu.run({
         async function render() {
             const c = ctx.canvas(1600, 520).clear('#0b111c');
             const now = monotonicMs();
+            const outside = displayedSensor(outsideSample, now, 1);
+            const tyre = (wheel) => displayedPressure(tyreSamples[wheel], pressureUnits, now);
+            const speed = displayedSpeed(sample, now);
+            const speedColor = speed !== '--' && Number(speed) > 140 ? '#ff6876' : '#ffffff';
+            if (speed === '--') speedAnimation = null;
+            else {
+                if (!speedAnimation) speedAnimation = { from: 0, target: 0, start: now, value: 0 };
+                speedAnimation = batteryBar(speedAnimation, Number(speed) > 140 ? 100 : 0, now);
+            }
+            const speedEmphasis = speedAnimation ? speedAnimation.value / 100 : 0;
+            const batteryEnabled = settings.get('battery') === true;
+            const batteryValue = batteryEnabled ? displayedBattery(batterySample, now) : '--';
+            batteryAnimation = batteryBar(batteryAnimation,
+                batteryEnabled && batteryValue !== '--' ? Number(batteryValue) : null, now);
+            const batteryFill = batteryAnimation ? batteryAnimation.value : null;
             const light = driveReady(conditionSample, now) && readySince !== null ?
                 Math.min(1, Math.max(0, (now - readySince) / 2000)) : 0;
             if (art && art.full) {
                 drawPicture(c, 0, 0, 1600, 520);
                 drawFullHeadlights(c, light);
-                c.text('iX40 HUD', 40, 62, 42, '#edf8ff', { literal: true });
-                c.text('KISISEL GORUNUM', 42, 91, 18, '#d7afbb', { literal: true });
+                if (speed !== '--' && Number(speed) >= 150) drawBrand(c);
                 c.text('DEKORATIF GORSEL', 800, 25, 16, '#c2d0e0', { literal: true, align: 'center' });
-                c.text('iDRIVE 8  /  UYGULAMA', 1558, 63, 20, '#b9d6e8', { literal: true, align: 'right' });
-                c.text(displayedSpeed(sample, monotonicMs()), 220, 230, 88, '#ffffff',
+                c.text(speed, 220, 239, Math.round(112 + 20 * speedEmphasis), speedColor,
                     { literal: true, font: 'num', align: 'center' });
-                c.text('km/h', 220, 277, 26, '#e3b2bf', { literal: true, align: 'center' });
-                const batteryEnabled = settings.get('battery') === true;
-                const batteryValue = batteryEnabled ? displayedBattery(batterySample, monotonicMs()) : null;
-                c.text((batteryValue === null ? '--' : batteryValue) + ' %', 1366, 230, 68, '#ffffff',
-                    { literal: true, align: 'center' });
-                c.text(batteryEnabled ? 'HV BATARYA' : 'HV BATARYA KAPALI', 1366, 277, 20, '#e3b2bf',
-                    { literal: true, align: 'center' });
+                c.text('km/h', 220, 282, 26, '#e3b2bf', { literal: true, align: 'center' });
+                drawSpeedLines(c, speed, true);
+                drawBattery(c, 40, 385, batteryEnabled, batteryValue, batteryFill);
+                drawMapPlaceholder(c, 1128, 125, 412, 150);
                 c.fillRect(0, 426, 1600, 94, '#0b111c');
-                c.text(status, 40, 449, 19, '#ffffff', { literal: true });
-                if (batteryEnabled && batteryError)
-                    c.text(batteryError, 40, 470, 19, '#ffffff', { literal: true });
+                c.text('DIS HAVA  ' + outside + ' C', 40, 449, 24, '#ffffff', { literal: true });
+                c.text(batteryEnabled && batteryError ? batteryError : status, 40, 469, 19, '#ffffff', { literal: true });
                 c.text('Deneysel: yalnizca park halinde test edin.', 40, 490, 19, '#ffffff', { literal: true });
                 c.text('BMW gostergeleri ve uyarilari esas alin.', 40, 511, 19, '#ffffff', { literal: true });
+                drawTyre(c, 1090, 449, 'ON SOL', tyre('FLH'));
+                drawTyre(c, 1340, 449, 'ON SAG', tyre('FRH'));
+                drawTyre(c, 1090, 492, 'ARKA SOL', tyre('RLH'));
+                drawTyre(c, 1340, 492, 'ARKA SAG', tyre('RRH'));
                 await ui.image('MAIN_GFX', c);
                 return;
             }
             c.gradientRect(0, 0, 1600, 520, [[0, '#1a293b'], [0.5, '#0d1726'], [1, '#080e18']]);
-            c.text('iX40 HUD', 40, 62, 42, '#ffffff', { literal: true });
-            c.text('KISISEL GORUNUM', 42, 91, 20, '#c2d0e0', { literal: true });
-            c.text('iDRIVE 8  /  UYGULAMA', 1558, 63, 20, '#c2d0e0', { literal: true, align: 'right' });
+            if (speed !== '--' && Number(speed) >= 150) drawBrand(c);
             drawCard(c, 32, 112, 1536, 168);
             c.fillRect(519, 138, 1, 116, '#536b83');
             c.fillRect(999, 138, 1, 116, '#536b83');
-            c.text('HIZ', 56, 149, 22, '#c2d0e0', { literal: true });
-            c.text(displayedSpeed(sample, monotonicMs()), 56, 235, 72, '#ffffff',
+            c.text('HIZ', 56, 140, 20, '#c2d0e0', { literal: true });
+            c.text(speed, 56, 240, Math.round(92 + 16 * speedEmphasis), speedColor,
                 { literal: true, font: 'num' });
-            c.text('km/h', 246, 235, 26, '#c2d0e0', { literal: true });
-            c.text('HV BATARYA', 552, 149, 22, '#c2d0e0', { literal: true });
-            const batteryEnabled = settings.get('battery') === true;
-            const batteryValue = batteryEnabled ? displayedBattery(batterySample, monotonicMs()) : null;
-            c.text(batteryEnabled ? batteryValue + ' %' : 'Kapali', 552, 218, 48, '#ffffff', { literal: true });
-            if (batteryValue !== null && batteryValue !== '--') {
-                c.fillRect(552, 246, 416, 5, '#3c5269');
-                c.fillRect(552, 246, Math.round(416 * Number(batteryValue) / 100), 5, '#85c5ed');
-            } else {
-                c.text(batteryEnabled ? 'VERI BEKLENIYOR' : 'ISTEGE BAGLI', 552, 254, 17, '#c2d0e0', { literal: true });
-            }
-            c.text('GORUNUM AYARLARI', 1032, 149, 22, '#c2d0e0', { literal: true });
-            c.text('HUD', 1032, 194, 25, '#ffffff', { literal: true });
-            c.text(settings.get('hud') === true ? 'Acik' : 'Kapali', 1540, 194, 25, '#ffffff', { literal: true, align: 'right' });
-            c.text('On gosterge', 1032, 235, 25, '#ffffff', { literal: true });
-            c.text(settings.get('cluster') === true ? 'Acik' : 'Kapali', 1540, 235, 25, '#ffffff', { literal: true, align: 'right' });
-            c.text(status, 40, 322, 23, '#ffffff', { literal: true });
-            if (settings.get('battery') === true && batteryError)
-                c.text(batteryError, 40, 355, 22, '#ffffff', { literal: true });
+            c.text('km/h', 300, 240, 26, '#c2d0e0', { literal: true });
+            drawSpeedLines(c, speed, false);
+            drawMapPlaceholder(c, 532, 120, 454, 148);
+            c.text('LASTIK BASINCI', 1032, 149, 22, '#c2d0e0', { literal: true });
+            drawTyre(c, 1032, 199, 'ON SOL', tyre('FLH'));
+            drawTyre(c, 1285, 199, 'ON SAG', tyre('FRH'));
+            drawTyre(c, 1032, 247, 'ARKA SOL', tyre('RLH'));
+            drawTyre(c, 1285, 247, 'ARKA SAG', tyre('RRH'));
+            c.text(batteryEnabled && batteryError ? batteryError : status, 40, 322, 23, '#ffffff', { literal: true });
+            drawBattery(c, 40, 355, batteryEnabled, batteryValue, batteryFill);
             c.text('Deneysel: yalnizca park halinde test edin.', 40, 405, 24, '#ffffff', { literal: true });
             c.text('BMW gostergeleri ve uyarilari esas alin.', 40, 440, 24, '#ffffff', { literal: true });
-            c.text('Ayarlar: HUD, on gosterge ve tema.', 40, 480, 24, '#c2d0e0', { literal: true });
+            c.text('DIS HAVA  ' + outside + ' C', 40, 480, 24, '#c2d0e0', { literal: true });
             drawIllustration(c, light);
             await ui.image('MAIN_GFX', c);
         }
-        ctx.loop('MAIN', 2, render);
+        ctx.loop('MAIN', 8, render);
         await render();
     }
 });

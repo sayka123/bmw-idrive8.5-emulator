@@ -5,6 +5,24 @@ sinyal yönlerini ve isteğe bağlı yüksek voltaj batarya şarjını gösteren
 uygulama. Vites ve simülasyon verisi kullanılmaz. Görünümler ve batarya
 okuması ilk kurulumda kapalıdır.
 
+Ana ekranda dış sıcaklık ve dört lastik basıncı için deneysel araç sinyalleri
+gösterilir. Ölçekler [M Vitals sinyal tanımlarından](https://github.com/cauliflowermossgrape/idrive7-apps/blob/main/apps/car_vitals/app.json)
+uyarlanmıştır; iX üzerinde doğrulanmamıştır. Lastik basıncı yalnızca araç
+basınç birimini bildirirse bar cinsinden hesaplanır; birim tahmin edilmez.
+Geçersiz veya 30 saniyeden eski veri `--` olur. Bildirim yalnızca değişince
+geliyorsa sıcaklık zamanından önce kaybolabilir. Değerler güvenlik uyarısı
+değildir; BMW göstergelerini ve uyarılarını esas alın.
+Lastiklerin yön etiketleri ve basınçları ayrı satırlarda gösterilir; bu,
+değerlerin gerçek araçta doğrulandığı anlamına gelmez.
+
+Ana ekrandaki harita alanı henüz canlı haritaya bağlı değildir; konum veya
+rota göstermez. Navigasyon için BMW'nin kendi haritasını kullanın. Batarya
+göstergesi alt bölümdedir.
+Batarya çubuğu yalnızca geçerli bir okuma varsa dolar; iki geçerli okuma
+arasındaki değişim bir saniyede canlandırılır. Yüzde son geçerli okumayı
+gösterir, animasyon şarj işleminin başladığı anlamına gelmez. Okuma açık
+olmasına rağmen geçerli veri yoksa `VERI YOK`, ayar kapalıysa `KAPALI` gösterilir.
+
 **Araçta doğrulanmadı:** hız, BMW'nin hız göstergesi değil, araçtan gelen
 `speedVehicleCentreOfGravity` sinyalinin bir uygulama yorumudur. Ölçeği ve sinyal
 okları iX'te doğrulanmamıştır. 400 km/h üzerindeki, geçersiz veya son
@@ -14,6 +32,17 @@ gibi görünebilir. Bu yüzden hızın güncel veya doğru olduğu garanti edilm
 sinyal değeri eskidiğinde oklar kaldırılır. Sinyal olayı yalnızca değişimde
 geliyorsa iki saniyeden uzun yanık kalan ok erken kaybolabilir. BMW'nin kendi
 göstergelerini ve uyarılarını esas alın; sadece park halinde inceleyin.
+Ana uygulama ekranında gösterilen hız 140 km/sa değerini aşınca sayı kırmızı
+görünür. Bu sabit görsel eşik hız sınırı veya BMW uyarısı değildir; HUD ve
+ön gösterge katmanlarının renklerini değiştirmez.
+`iX SPORT` yazısı yalnızca gösterilen hız 150 km/sa veya üzerindeyken
+görünür; düşük, geçersiz veya eski hızda gizlenir. Bu bir sürüş modu değildir.
+Sayı eşik aşıldığında bir saniyede büyür, altına düşünce tekrar küçülür;
+gösterilen hız değeri animasyonla geciktirilmez.
+Ana ekranda sol kenara paralel çizgiler her 15 km/sa için yukarı doğru bir kademe artar,
+150 km/sa ve üzerinde on çizgiyle sınırlanır; 140 üzerindeki hızlarda
+kırmızı olur. Geçersiz veya eski hızda çizilmez. Bunlar görsel bir
+göstergedir; BMW hız uyarısı veya kalibre edilmiş hız ölçeği değildir.
 
 **HV batarya:** Ayarlardan etkinleştirildiğinde uygulama, yalnızca bir renderer
 katmanı açıkken ve araç durumu etkin olarak biliniyorken, batarya kontrol
@@ -88,7 +117,7 @@ değildir. Yazılımla çizimin araç performansına etkisi bilinmiyor.
 Ana ekrandaki batarya çubuğu yalnızca geçerli ve yeni bir uygulama okuması
 varsa görünür; bu değer araçta doğrulanmamış olduğundan BMW'nin kendi
 göstergesinin yerine kullanılmamalıdır.
-Renkli çizgiler dekoratiftir; devir, güç veya başka bir
+Diğer renkli çizgiler dekoratiftir; devir, güç veya başka bir
 araç değeri temsil etmez. HUD için **i7 esintili**, **Modern** veya **Klasik**
 görünüm seçilebilir. i7 esintili seçenek, BMW i7'nin sade bilgi sunumundan
 esinlenen özgün bir yerleşimdir; BMW'nin HUD yazılımı, varlıkları, navigasyonu
@@ -141,10 +170,10 @@ node apps/ix-hud/tests/test-battery.js
 node apps/ix-hud/tests/test-battery-protocol.js /path/to/idrive7-apps/kit/runtime/readonly-diag.js
 node apps/ix-hud/tests/test-hud-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
 node apps/ix-hud/tests/test-widget-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
-python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.5
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.6
 ```
 
-`.local/ix-hud-0.2.5/sayka_ix_display@0.2.5.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+`.local/ix-hud-0.2.6/sayka_ix_display@0.2.6.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
 yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
 Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
 veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi

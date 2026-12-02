@@ -2,7 +2,7 @@
   "id": "sayka_ix_display",
   "title": "iX40 HUD",
   "description": "Deneysel iDrive 8 HUD ve on gosterge gorunumleri",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "vendor": "sayka",
   "loggingId": "IXHD",
   "iconGlyph": "gforce",
@@ -10,6 +10,18 @@
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "_optional": "Dis hava sicakligi",
+      "ExteriorTemperature": "s"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle": {
+      "_optional": "Lastik basinc birimi",
+      "statusNewCurrentUnitsStatusExt": "rs"
+    },
+    "de.bmw.infotainment.vehicle.TPMS": {
+      "_optional": "Lastik basinclari",
+      "statusTyrePressure": "rs"
     },
     "de.bmw.body.Light": {
       "_optional": "Sinyal oklari",
