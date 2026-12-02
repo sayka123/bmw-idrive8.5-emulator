@@ -212,7 +212,8 @@ mgu.run({
                 batterySample = value;
                 if (overlay) overlay.setBattery(value);
             },
-            onError: (message) => { batteryError = message; } });
+            onError: (message) => { batteryError = message; },
+            onReady: () => { batteryError = ''; } });
 
         function configureBattery() {
             const client = overlay && overlay.client;

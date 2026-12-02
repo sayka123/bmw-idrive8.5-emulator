@@ -192,6 +192,23 @@ async function run() {
     failedLink.setEnabled(true);
     await failedLink.initializing;
     assert.strictEqual(errors.length, 2);
+
+    let attempts = 0, serviceError = '';
+    const recovering = new Battery({
+        signals: { watch: () => ++attempts === 1 ?
+            Promise.reject(new Error('temporary setup failure')) : Promise.resolve({ available: true }) },
+        Link, clock: () => now, conditionOf: (v) => v,
+        log: { warn: () => {} }, onSample: () => {},
+        onError: (message) => { serviceError = message; },
+        onReady: () => { serviceError = ''; }
+    });
+    recovering.setEnabled(true);
+    await recovering.initializing;
+    assert.ok(serviceError.includes('yeniden baslatin'));
+    recovering.setEnabled(false);
+    recovering.setEnabled(true);
+    await recovering.initializing;
+    assert.strictEqual(serviceError, '', 'successful reinitialization clears the previous service error');
     console.log('HV battery read-only and freshness behavior: OK');
 }
 run().catch((error) => { console.error(error); process.exitCode = 1; });
