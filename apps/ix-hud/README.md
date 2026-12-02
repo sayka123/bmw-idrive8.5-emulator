@@ -123,6 +123,12 @@ Görsel kaynak depoya eklenmez; oluşturulan paketin içinde bulunur ve paket
 paylaşılırsa görsel de paylaşılır. Yerel paketi haklarınızı doğrulamadan
 yayımlamayın. Kişisel görsel içeren paket uygulama ekranını yazılımla çizer;
 bu, ekran performansını etkileyebilir. HUD renderer'ının ayarlarını değiştirmez.
+Bu görseli `kit/tools/emu.js` ile yerel olarak denerken emülatör ekranı
+uygulama kodu yüklenmeden oluşturulur; yazılım renderer'ını emülatör başlarken
+seçin: `MGU_RENDERER=software node kit/tools/emu.js sayka_ix_display`.
+Bu ayar yalnızca emülatörün uygulama ekranı çizimini etkiler. Yazılım
+render'ında emülatör panelindeki `no app connected` durumu beklenebilir; uygulama
+ekranı çalışıyorsa bu tek başına hata değildir.
 Yüklenen görsel sabit bir 2D resimdir; gerçek zamanlı 3D model değildir.
 Bu düzen örneğine uygun geniş bir görsel, yerel pakette ana ekrana tam
 yerleştirilmek üzere `build.py --image /gorsel/yolu.png --full-image` ile
