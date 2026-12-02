@@ -40,10 +40,10 @@ gibi görünebilir. Bu yüzden hızın güncel veya doğru olduğu garanti edilm
 sinyal değeri eskidiğinde oklar kaldırılır. Sinyal olayı yalnızca değişimde
 geliyorsa iki saniyeden uzun yanık kalan ok erken kaybolabilir. BMW'nin kendi
 göstergelerini ve uyarılarını esas alın; sadece park halinde inceleyin.
-Ana uygulama ekranında gösterilen hız 140 km/sa değerini aşınca sayı kırmızı
+Ana uygulama ekranında gösterilen hızın ham değeri 140 km/sa değerini aşınca sayı kırmızı
 görünür. Bu sabit görsel eşik hız sınırı veya BMW uyarısı değildir; HUD ve
 ön gösterge katmanlarının renklerini değiştirmez.
-`iX SPORT` yazısı yalnızca gösterilen hız 150 km/sa veya üzerindeyken
+`iX SPORT` yazısı yalnızca ham hız sinyali 150 km/sa veya üzerindeyken
 görünür; düşük, geçersiz veya eski hızda gizlenir. Bu bir sürüş modu değildir.
 Sayı eşik aşıldığında bir saniyede büyür, altına düşünce tekrar küçülür;
 gösterilen hız değeri animasyonla geciktirilmez.
@@ -51,6 +51,10 @@ Ana ekranda sol kenara paralel çizgiler her 15 km/sa için yukarı doğru bir k
 150 km/sa ve üzerinde on çizgiyle sınırlanır; 140 üzerindeki hızlarda
 kırmızı olur. Geçersiz veya eski hızda çizilmez. Bunlar görsel bir
 göstergedir; BMW hız uyarısı veya kalibre edilmiş hız ölçeği değildir.
+Hız birimi ayarından `km/h` veya `mph` seçilebilir; araç birimi otomatik
+algılanmaz. `mph` değeri ham `km/h` sinyalinden dönüştürülür ve en yakın tam
+sayıya yuvarlanır. Ana ekran, HUD ve widget aynı tercihi kullanır. Renk ve
+dekoratif eşikler gerçek hızın ham `km/h` değerine göre kalır.
 
 **HV batarya:** Araç tipini otomatik doğrulayacak güvenilir bir sinyal yoktur.
 Tanılama için kullanıcı önce ayarlarda aracın tam elektrikli olduğunu
@@ -200,10 +204,10 @@ node apps/ix-hud/tests/test-battery.js
 node apps/ix-hud/tests/test-battery-protocol.js /path/to/idrive7-apps/kit/runtime/readonly-diag.js
 node apps/ix-hud/tests/test-hud-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
 node apps/ix-hud/tests/test-widget-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
-python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.2.9
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.3.0
 ```
 
-`.local/ix-hud-0.2.9/sayka_ix_display@0.2.9.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+`.local/ix-hud-0.3.0/sayka_ix_display@0.3.0.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
 yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
 Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
 veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi

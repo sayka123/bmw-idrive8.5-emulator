@@ -56,6 +56,11 @@ assert.strictEqual(logic.decodeSpeed({ speedVehicleCentreOfGravity: 25601 }), nu
 assert.strictEqual(logic.decodeSpeed({ speedVehicleCentreOfGravity: -1 }), null);
 assert.strictEqual(logic.decodeSpeed({}), null);
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 3000), '100');
+assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 3000, 'mph'), '62');
+assert.strictEqual(logic.displayedSpeed({ value: 160.9344, time: 1000 }, 3000, 'mph'), '100');
+assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 3000, 'invalid'), '100');
+assert.strictEqual(logic.speedUnitLabel('mph'), 'mph');
+assert.strictEqual(logic.speedUnitLabel('invalid'), 'km/h');
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 3001), '--');
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, 999), '--');
 assert.strictEqual(logic.displayedSpeed({ value: 100, time: 1000 }, NaN), '--');
@@ -250,6 +255,12 @@ now += 2001;
 resized.render();
 assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),
     ['HV 82%', '--', 'km/h']);
+resized.setSpeed(100, now);
+resized.setSpeedUnit('mph');
+assert.deepStrictEqual(Canvas.last.operations.filter((op) => op[0] === 'text').map((op) => op[1]),
+    ['HV 82%', '62', 'mph']);
+resized.setSpeedUnit('kmh');
+assert.ok(Canvas.last.operations.some((op) => op[0] === 'text' && op[1] === '100'));
 resized.setHudSize('standard');
 resized.setEnabled(true, true);
 assert.strictEqual(resizeClient.created[3].w, 260);

@@ -34,7 +34,7 @@ class RecordingCanvas extends Canvas {
     }
 }
 
-const settings = { hud: true, cluster: true, battery: true };
+const settings = { hud: true, cluster: true, battery: true, speedUnit: 'kmh' };
 let start, render, battery, lastCanvas, invalidate;
 let now = 10000;
 const callbacks = {};
@@ -52,6 +52,7 @@ class Overlay {
     setHudStyle() {}
     setHudSize() {}
     setHudSpeed() {}
+    setSpeedUnit() {}
     setEnabled() {}
     render() {}
     stop() {}

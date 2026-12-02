@@ -35,36 +35,43 @@ class Client extends EventEmitter {
 }
 
 for (targetSize of ['2240x896', '200x100', '100x50']) {
-for (const value of [0, 400, null]) {
-    const overlay = new OverlayController({ Client, Canvas: RecordingCanvas, clock: () => 1000, log: { warn() {} } });
-    overlay.setTheme('id9');
-    overlay.setSpeed(value, 1000);
-    overlay.setIndicators('both', 1000);
-    overlay.setBatteryEnabled(true);
-    overlay.setBattery({ value: 100, time: 1000 });
-    overlay.setEnabled(false, true);
-    const { w, h } = overlay.client.size;
-    const [targetWidth, targetHeight] = targetSize.split('x').map(Number);
-    assert.ok(w <= targetWidth && h <= targetHeight, `${targetSize}: layer exceeds target`);
-    assert.ok(Math.abs(w / 320 - h / 128) <= 1 / 128, `${targetSize}: layer is stretched`);
-    const layers = RecordingCanvas.last.textLayers;
-    assert.ok(layers.some((layer) => layer.value === (value === null ? '--' : String(value))));
-    for (let i = 0; i < layers.length; i++) {
-        let visible = 0;
-        for (let y = 0; y < h; y++) {
-            for (let x = 0; x < w; x++) {
-                const alpha = (y * w + x) * 4 + 3;
-                if (!layers[i].pixels[alpha]) continue;
-                visible++;
-                assert.ok(x > 0 && x < w - 1 && y > 0 && y < h - 1, `${layers[i].value}: touches edge`);
-                for (let j = 0; j < i; j++)
-                    assert.ok(!layers[j].pixels[alpha], `${layers[i].value} overlaps ${layers[j].value}`);
+    for (const [unit, values] of [
+        ['kmh', [[0, '0'], [400, '400'], [null, '--']]],
+        ['mph', [[0, '0'], [400, '249'], [null, '--']]]
+    ]) {
+        for (const [value, expectedSpeed] of values) {
+            const overlay = new OverlayController({ Client, Canvas: RecordingCanvas, clock: () => 1000, log: { warn() {} } });
+            overlay.setTheme('id9');
+            overlay.setSpeedUnit(unit);
+            overlay.setSpeed(value, 1000);
+            overlay.setIndicators('both', 1000);
+            overlay.setBatteryEnabled(true);
+            overlay.setBattery({ value: 100, time: 1000 });
+            overlay.setEnabled(false, true);
+            const { w, h } = overlay.client.size;
+            const [targetWidth, targetHeight] = targetSize.split('x').map(Number);
+            assert.ok(w <= targetWidth && h <= targetHeight, `${targetSize}: layer exceeds target`);
+            assert.ok(Math.abs(w / 320 - h / 128) <= 1 / 128, `${targetSize}: layer is stretched`);
+            const layers = RecordingCanvas.last.textLayers;
+            assert.ok(layers.some((layer) => layer.value === expectedSpeed));
+            assert.ok(layers.some((layer) => layer.value === (unit === 'mph' ? 'mph' : 'km/h')));
+            for (let i = 0; i < layers.length; i++) {
+                let visible = 0;
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        const alpha = (y * w + x) * 4 + 3;
+                        if (!layers[i].pixels[alpha]) continue;
+                        visible++;
+                        assert.ok(x > 0 && x < w - 1 && y > 0 && y < h - 1, `${layers[i].value}: touches edge`);
+                        for (let j = 0; j < i; j++)
+                            assert.ok(!layers[j].pixels[alpha], `${layers[i].value} overlaps ${layers[j].value}`);
+                    }
+                }
+                assert.ok(visible > 0, `${layers[i].value}: not visible`);
             }
+            overlay.stop();
         }
-        assert.ok(visible > 0, `${layers[i].value}: not visible`);
     }
-    overlay.stop();
-}
 }
 if (process.argv[3]) {
     targetSize = '2240x896';
