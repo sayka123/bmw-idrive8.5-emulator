@@ -3,6 +3,12 @@
 const POLL_MS = 10000;
 const MAX_REPLY_MS = 5000;
 const MAX_CONDITION_AGE_MS = 60000;
+const SILENT_RETRY_MS = 300000;
+
+function activeCondition(condition) {
+    return condition === 5 || condition === 7 || condition === 8 ||
+        condition === 10 || condition === 12;
+}
 
 function decodeReply(reply) {
     if (!reply || reply.length < 5 || reply[0] !== 0x62 || reply[1] !== 0xE5 || reply[2] !== 0xCE ||
@@ -30,6 +36,7 @@ class Battery {
         this.initializing = null;
         this.busy = false;
         this.lastAttempt = null;
+        this.silentSince = null;
     }
 
     setEnabled(enabled) {
@@ -37,6 +44,9 @@ class Battery {
         this.enabled = enabled;
         this.generation++;
         this.lastAttempt = null;
+        this.silentSince = null;
+        this.condition = undefined;
+        this.conditionAt = null;
         if (!enabled) {
             if (this.link) this.link.cancel();
             this.onSample(null);
@@ -51,11 +61,12 @@ class Battery {
         this.initializing = Promise.all([
             this.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', {
                 VehicleCondition: (v) => {
+                    if (!this.enabled || (this.subscription && !this.subscription.available)) return;
                     const condition = this.conditionOf(v && v.statusConditionVehicle);
                     if (condition !== this.condition) this.generation++;
                     this.condition = condition;
                     this.conditionAt = this.clock();
-                    if (!(this.condition >= 5)) this.onSample(null);
+                    if (!activeCondition(this.condition)) this.onSample(null);
                 }
             }, this.log, { pollMs: 30000 }),
             new this.Link(this.signals, this.log).init()
@@ -73,14 +84,32 @@ class Battery {
 
     async tick() {
         const now = this.clock();
+        if (this.enabled && this.subscription && !this.subscription.available) {
+            if (this.conditionAt !== null || this.busy) this.generation++;
+            this.condition = undefined;
+            this.conditionAt = null;
+        } else if (this.enabled && this.link && !this.link.available && this.busy) {
+            this.generation++;
+        }
         if (!this.enabled || !this.link || !this.subscription || this.subscription.error ||
-            !this.subscription.available || !(this.condition >= 5) || !this.link.available ||
+            !this.subscription.available || !activeCondition(this.condition) || !this.link.available ||
             typeof now !== 'number' || !isFinite(now) || typeof this.conditionAt !== 'number' ||
             !isFinite(this.conditionAt) || now < this.conditionAt || now - this.conditionAt > MAX_CONDITION_AGE_MS) {
             this.onSample(null);
             return;
         }
-        if (this.busy || (this.lastAttempt !== null && now - this.lastAttempt < POLL_MS)) return;
+        if (this.busy) return;
+        if (typeof this.link.silent === 'function' && this.link.silent(7)) {
+            if (this.silentSince === null || now < this.silentSince) {
+                this.silentSince = now;
+                this.log.warn('Batarya yanit vermiyor; yeniden deneme 5 dakika sonra.');
+            }
+            this.onSample(null);
+            if (now - this.silentSince < SILENT_RETRY_MS) return;
+            this.link.wake(7);
+        }
+        this.silentSince = null;
+        if (this.lastAttempt !== null && now - this.lastAttempt < POLL_MS) return;
         this.busy = true;
         this.lastAttempt = now;
         const generation = this.generation;
@@ -88,7 +117,7 @@ class Battery {
             const reply = await this.link.read(7, 0xE5CE, 1500);
             const elapsed = this.clock() - now;
             if (!this.enabled || generation !== this.generation || !this.subscription.available ||
-                !(this.condition >= 5) || !this.link.available || this.conditionAt === null ||
+                !activeCondition(this.condition) || !this.link.available || this.conditionAt === null ||
                 !isFinite(this.conditionAt) || this.clock() < this.conditionAt ||
                 this.clock() - this.conditionAt > MAX_CONDITION_AGE_MS) return;
             const value = elapsed >= 0 && elapsed <= MAX_REPLY_MS ? decodeReply(reply) : null;

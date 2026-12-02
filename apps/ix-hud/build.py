@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Build an SDK-free MGU Store release artifact using an existing app kit."""
 import argparse
+import base64
 import hashlib
 import json
 import shutil
 import subprocess
 import tarfile
 import tempfile
+import zlib
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent
 SPEC = json.loads((APP / "app.json").read_text(encoding="utf-8"))
 
 
-def build(kit_checkout, output):
+def build(kit_checkout, output, image=None, full_image=False):
     kit = kit_checkout.resolve() / "kit"
     if not (kit / "tools" / "build.py").is_file():
         raise SystemExit("App kit bulunamadi: --kit-checkout idrive7-apps kok dizini olmali")
@@ -25,6 +27,34 @@ def build(kit_checkout, output):
         (root / "apps").mkdir()
         shutil.copytree(APP, root / "apps" / SPEC["id"],
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests"))
+        if image is not None:
+            try:
+                from PIL import Image, ImageOps
+            except ImportError as exc:
+                raise SystemExit("--image icin Pillow gereklidir") from exc
+            with Image.open(image) as source:
+                if full_image:
+                    source = ImageOps.fit(source, (800, 260), method=Image.Resampling.LANCZOS)
+                else:
+                    source.thumbnail((376, 205), Image.Resampling.LANCZOS)
+                rgba = source.convert("RGBA")
+                flattened = Image.new("RGBA", rgba.size, (11, 17, 28, 255))
+                flattened.alpha_composite(rgba)
+                if full_image:
+                    pixels = flattened.load()
+                    for left, right, top, bottom in ((100, 166, 92, 142), (635, 705, 92, 160)):
+                        for y in range(top, bottom):
+                            before, after = pixels[left - 1, y], pixels[right, y]
+                            for x in range(left, right):
+                                fraction = (x - left + 1) / (right - left + 1)
+                                pixels[x, y] = tuple(round(a + (b - a) * fraction)
+                                                     for a, b in zip(before, after))
+                data = base64.b64encode(zlib.compress(flattened.tobytes(), 9)).decode("ascii")
+                art = {"width": flattened.width, "height": flattened.height, "data": data}
+                if full_image:
+                    art["layout"] = "full"
+                (root / "apps" / SPEC["id"] / "car-art.js").write_text(
+                    "'use strict';\nmodule.exports = " + json.dumps(art) + ";\n", encoding="utf-8")
         sdk = root / "oap-sdk"
         sdk.mkdir()
         # The builder only copies these files; the archive below excludes them.
@@ -77,7 +107,7 @@ def build(kit_checkout, output):
             "description": SPEC["description"],
             "version": SPEC["version"],
             "mguHmi": ["ID8"],
-            "requires": {"cluster-render": "0.8.0"},
+            "requires": SPEC["requires"],
             "artifact": {
                 "name": artifact.name,
                 "size": artifact.stat().st_size,
@@ -95,5 +125,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kit-checkout", type=Path, required=True, help="Local idrive7-apps checkout root")
     parser.add_argument("--output", type=Path, default=APP.parent.parent / ".local" / "ix-hud")
+    parser.add_argument("--image", type=Path, help="Local personal-use image to include in this build (requires Pillow)")
+    parser.add_argument("--full-image", action="store_true", help="Use the local image as a full-screen application background")
     args = parser.parse_args()
-    build(args.kit_checkout, args.output)
+    if args.full_image and args.image is None:
+        parser.error("--full-image requires --image")
+    build(args.kit_checkout, args.output, args.image, args.full_image)

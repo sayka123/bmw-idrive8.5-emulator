@@ -50,6 +50,12 @@ async function run() {
     handler({ statusConditionVehicle: 2 });
     await battery.tick();
     assert.strictEqual(link.reads.length, 0);
+    for (const condition of [6, 9, 11, 5.5, undefined]) {
+        handler({ statusConditionVehicle: condition });
+        await battery.tick();
+        assert.strictEqual(link.reads.length, 0);
+        assert.strictEqual(samples[samples.length - 1], null);
+    }
     handler({ statusConditionVehicle: 5 });
     const first = battery.tick();
     assert.deepStrictEqual(link.reads, [[7, 0xE5CE]]);
@@ -87,6 +93,90 @@ async function run() {
     pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
     await fourth;
     assert.strictEqual(samples[samples.length - 1], null);
+    for (const condition of [7, 8, 10, 12]) {
+        now += 10000;
+        handler({ statusConditionVehicle: condition });
+        const request = battery.tick();
+        pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+        await request;
+        assert.strictEqual(samples[samples.length - 1].value, 86.86);
+    }
+    now += 10000;
+    handler({ statusConditionVehicle: 5 });
+    const interrupted = battery.tick();
+    handler({ statusConditionVehicle: 6 });
+    pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+    await interrupted;
+    assert.strictEqual(samples[samples.length - 1], null);
+
+    handler({ statusConditionVehicle: 5 });
+    battery.setEnabled(false);
+    handler({ statusConditionVehicle: 5 });
+    battery.setEnabled(true);
+    const readsBeforeRestart = link.reads.length;
+    const waitingForRestartCondition = battery.tick();
+    assert.strictEqual(link.reads.length, readsBeforeRestart, 're-enabling requires a new vehicle condition');
+    await waitingForRestartCondition;
+    handler({ statusConditionVehicle: 5 });
+    const afterRestart = battery.tick();
+    pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+    await afterRestart;
+    assert.strictEqual(samples[samples.length - 1].value, 86.86);
+
+    now += 10000;
+    const beforeDisconnect = battery.tick();
+    subscription.available = false;
+    await battery.tick();
+    subscription.available = true;
+    pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+    await beforeDisconnect;
+    assert.strictEqual(samples[samples.length - 1], null, 'reply across observed outage must be discarded');
+    now += 10000;
+    const readsBeforeCondition = link.reads.length;
+    const waitingForReconnectionCondition = battery.tick();
+    assert.strictEqual(link.reads.length, readsBeforeCondition, 'reconnection requires a new vehicle condition');
+    await waitingForReconnectionCondition;
+    handler({ statusConditionVehicle: 5 });
+    const afterReconnect = battery.tick();
+    pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+    await afterReconnect;
+    assert.strictEqual(samples[samples.length - 1].value, 86.86);
+
+    now += 10000;
+    handler({ statusConditionVehicle: 5 });
+    const beforeLinkLoss = battery.tick();
+    link.available = false;
+    await battery.tick();
+    link.available = true;
+    pending([0x62, 0xE5, 0xCE, 0x21, 0xEE]);
+    await beforeLinkLoss;
+    assert.strictEqual(samples[samples.length - 1], null, 'reply across observed diagnostic outage must be discarded');
+
+    class SilentLink extends Link {
+        constructor() { super(); this.quiet = true; this.wakes = 0; }
+        silent() { return this.quiet; }
+        wake() { this.quiet = false; this.wakes++; }
+        read() { this.reads.push([7, 0xE5CE]); return Promise.resolve([0x62, 0xE5, 0xCE, 0x21, 0xEE]); }
+    }
+    const retrySamples = [];
+    const retry = new Battery({ signals, Link: SilentLink, clock: () => now, conditionOf: (v) => v,
+        log: { warn: () => {} }, onSample: (s) => retrySamples.push(s) });
+    retry.setEnabled(true);
+    await retry.initializing;
+    handler({ statusConditionVehicle: 5 });
+    await retry.tick();
+    assert.strictEqual(link.reads.length, 0);
+    now += 299999;
+    handler({ statusConditionVehicle: 5 });
+    await retry.tick();
+    assert.strictEqual(link.reads.length, 0, 'silent unit must not be retried before cooldown');
+    now++;
+    handler({ statusConditionVehicle: 5 });
+    await retry.tick();
+    assert.strictEqual(link.wakes, 1);
+    assert.strictEqual(link.reads.length, 1);
+    assert.strictEqual(retrySamples[retrySamples.length - 1].value, 86.86);
+
     const errors = [];
     const failed = new Battery({ signals: { watch: () => Promise.resolve({ error: 'unavailable' }) },
         Link, clock: () => now, conditionOf: (v) => v,

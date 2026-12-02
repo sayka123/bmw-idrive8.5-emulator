@@ -11,6 +11,7 @@ const { ReadOnlyDiag } = require(path.resolve(process.argv[2]));
 let condition;
 let receiver;
 let requests = 0;
+let now = 1000;
 const samples = [];
 const signals = {
     watch: (iface, instance, handlers) => {
@@ -35,7 +36,7 @@ const signals = {
 };
 const log = { info() {}, warn() {}, error() {} };
 async function run() {
-    const battery = new Battery({ signals, log, clock: () => 1000, conditionOf: (v) => v,
+    const battery = new Battery({ signals, log, clock: () => now, conditionOf: (v) => v,
         Link: ReadOnlyDiag, onSample: (sample) => samples.push(sample) });
     battery.setEnabled(true);
     await battery.initializing;
@@ -45,9 +46,19 @@ async function run() {
     await battery.tick();
     assert.strictEqual(requests, 1);
     assert.deepStrictEqual(samples[samples.length - 1], { value: 86.86, time: 1000 });
-    battery.setEnabled(false);
+    battery.link.misses[7] = battery.link.silentAfter;
+    now += 10000;
+    condition({ statusConditionVehicle: 5 });
     await battery.tick();
     assert.strictEqual(requests, 1);
+    now += 300000;
+    condition({ statusConditionVehicle: 5 });
+    await battery.tick();
+    assert.strictEqual(requests, 2, 'a silent battery unit should be retried after cooldown');
+    assert.strictEqual(samples[samples.length - 1].value, 86.86);
+    battery.setEnabled(false);
+    await battery.tick();
+    assert.strictEqual(requests, 2);
     console.log('HV battery real read-only diagnostic protocol: OK');
 }
 run().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -2,18 +2,36 @@
   "id": "sayka_ix_display",
   "title": "iX40 HUD",
   "description": "Deneysel iDrive 8 HUD ve on gosterge gorunumleri",
-  "version": "0.2.3",
+  "version": "0.2.9",
   "vendor": "sayka",
   "loggingId": "IXHD",
   "iconGlyph": "gforce",
   "mguHmi": ["ID8"],
+  "requires": {"cluster-render": "0.8.0"},
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "statusCarSpeed2": "rs"
     },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "_optional": "Dis hava sicakligi",
+      "ExteriorTemperature": "s"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle": {
+      "_optional": "Lastik basinc birimi",
+      "statusNewCurrentUnitsStatusExt": "rs"
+    },
+    "de.bmw.infotainment.vehicle.TPMS": {
+      "_optional": "Lastik basinclari",
+      "statusTyrePressure": "rs"
+    },
     "de.bmw.body.Light": {
       "_optional": "Sinyal oklari",
       "StatusFunctionsIndicators": "s"
+    },
+    "de.bmw.infrastructure.VehicleInformation": {
+      "_optional": "Vites secici konumu",
+      "statusGearboxDrive": "s",
+      "DataPowerTrain2": "s"
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "_optional": "Batarya okuma icin arac durumu",
@@ -37,13 +55,14 @@
   "settings": [
     {"key": "hud", "label": "HUD (deneysel)", "type": "bool", "default": false},
     {"key": "hudStyle", "label": "HUD gorunumu", "type": "choice", "default": "i7",
-     "options": [["i7", "i7 esintili"], ["modern", "Modern"], ["classic", "Klasik"]]},
+     "options": [["i7", "i7 esintili"], ["modern", "Modern"], ["classic", "Klasik"], ["ix", "iX sade"]]},
     {"key": "hudSize", "label": "HUD boyutu", "type": "choice", "default": "standard",
      "options": [["standard", "Standart"], ["compact", "Kompakt"]]},
     {"key": "hudSpeed", "label": "HUD ek hiz", "type": "bool", "default": true},
     {"key": "cluster", "label": "On gosterge widget (deneysel)", "type": "bool", "default": false},
+    {"key": "bevConfirmed", "label": "Tam elektrikli arac onayi (otomatik tespit degil)", "type": "bool", "default": false},
     {"key": "battery", "label": "HV batarya sarji (deneysel)", "type": "bool", "default": false},
     {"key": "theme", "label": "On gosterge temasi", "type": "choice", "default": "minimal",
-     "options": [["minimal", "Sade"], ["sport", "Mavi / kirmizi"]]}
+     "options": [["minimal", "Sade"], ["sport", "Mavi / kirmizi"], ["id9", "Modern kart"]]}
   ]
 }
