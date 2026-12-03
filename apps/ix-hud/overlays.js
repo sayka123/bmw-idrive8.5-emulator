@@ -84,7 +84,7 @@ OverlayController.prototype.setEnabled = function (hud, widget) {
             if (cr !== this.client || !this.enabled[name]) return;
             if (disabled) this.log.warn('Gosterge hedefi kapali: ' + name + ' ' + (reason || ''));
             if (!disabled && name === 'widget' && state === 'parked')
-                this.onStatus('Widget bekliyor; kadran menusunden secin');
+                this.onStatus('Widget bekliyor; gerekirse kadran menusunden yeniden secin');
             else this.onStatus('Hedef ' + name + ': ' + (disabled ? 'kapali' : state));
         });
         cr.connect();

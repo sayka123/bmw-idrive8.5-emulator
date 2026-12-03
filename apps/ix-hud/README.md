@@ -100,9 +100,25 @@ bildirdiği hedeflere en-boy oranı korunarak sığdırılır. iX'e özgü fizik
 yazı büyüklüğü ve ölçek gerçek araçta doğrulanmadığı için kesin uyum
 iddia edilmez.
 
-iDrive 8'de `widget` tüm kadranı değiştirmez; görünür alan araç düzenine göre
-ortada sınırlanır. `cluster-render` iDrive 8'de tam ekran `panel` hedefi
-sunmuyor: [iDrive 8 hedefleri](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render#idrive-8).
+iDrive 8'de `cluster-render`, RAMSES 27/DCSM üzerinden hedefleri araca sunar;
+kadran bunları ne zaman göstereceğine karar verir. `widget` tüm kadranı
+değiştirmez; 2240x896 hedef tuvali düzen ve görünüme göre ortada sınırlı bir
+alan gösterir ve widget'ın kadran menüsünden seçilmesi gerekir. `hud` hedefi
+353x203'tür. Bu boyutlar renderer belgelerinde yer alır ve bir G87 M2
+raporunda araçta doğrulanmıştır; iX'te doğrulanmış değildir. Uygulama boyutları
+renderer el sıkışmasından alır, tam ekran `panel` hedefini kullanmaz ve özel
+adlandırılmış bir widget menü girdisi eklemez.
+[iDrive 8 hedefleri](https://github.com/robertnisipeanu/idrive-apps/tree/main/native/cluster-render#idrive-8),
+[G87 doğrulama raporu](https://github.com/robertnisipeanu/idrive-apps/issues/164).
+
+Widget seçimi renderer'dan ziyade kadran tarafından yönetilir. Renderer
+[iDrive 8 widget seçimi sorunu](https://github.com/robertnisipeanu/idrive-apps/issues/326)
+derin uykudan uyanma veya düzen değişikliğinden sonra seçimin kaybolabildiğini
+bildiriyor; buna yönelik [seçimi hatırlama PR'ı](https://github.com/robertnisipeanu/idrive-apps/pull/327)
+henüz yayımlanmış bir renderer düzeltmesi değildir. Uygulama odağı zorlamaz;
+widget görünmezse kadran menüsünden yeniden seçin. ID8'de renderer servisini
+elle yeniden başlatmayın.
+
 Uygulamanın ayarlarında orta widget için **Sade** veya **Mavi / kirmizi**
 teması veya iDrive 9'daki kart yaklaşımından esinlenen **Modern kart** seçilebilir.
 Bu görünüm sadece uygulamanın orta widget'ını değiştirir; BMW'nin sistem
@@ -204,10 +220,10 @@ node apps/ix-hud/tests/test-battery.js
 node apps/ix-hud/tests/test-battery-protocol.js /path/to/idrive7-apps/kit/runtime/readonly-diag.js
 node apps/ix-hud/tests/test-hud-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
 node apps/ix-hud/tests/test-widget-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
-python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.3.0
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.3.1
 ```
 
-`.local/ix-hud-0.3.0/sayka_ix_display@0.3.0.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+`.local/ix-hud-0.3.1/sayka_ix_display@0.3.1.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
 yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
 Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
 veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi

@@ -136,7 +136,8 @@ assert.deepStrictEqual(client.created.map((l) => l.target), ['hud', 'widget']);
 assert.ok(client.created.every((l) => l.contend === 0 && l.yield === 1));
 assert.strictEqual(client.frames.length, 2);
 client.emit('target', 'widget', 'parked', '', '', false, false);
-assert.ok(statuses[statuses.length - 1].includes('kadran menusunden secin'));
+assert.strictEqual(statuses[statuses.length - 1],
+    'Widget bekliyor; gerekirse kadran menusunden yeniden secin');
 overlay.setSpeed(55, now);
 overlay.render();
 assert.strictEqual(client.frames.length, 4);
