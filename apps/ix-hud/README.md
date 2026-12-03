@@ -127,6 +127,10 @@ Ana ekran ve Modern kart, gölge ve ışık geçişleriyle üç boyut hissi vere
 iki boyutlu çizimlerdir; gerçek 3D araç veya harita göstermez.
 Ana ekrandaki önden çapraz, iX esintili SUV çizimi dekoratiftir; BMW'nin resmi
 ikonu değildir ve aracın çevresini yansıtmaz.
+Araç siparişindeki boya kodu `0C57` Aventurin Red Metallic ile eşleşir; yerel
+vektör gövde paleti bu renge yaklaşık olarak uyarlanmıştır, boya eşleştirmesi
+veya gerçek araç görseli değildir. Ekteki NCD kodlama verisi eşleşen CAFD
+tanım dosyası olmadan çözümlenemediği için uygulama ayarlarına aktarılmamıştır.
 Uygulama ekranındaki çizimde ve bu çalışma için hazırlanmış tam ekran görselde
 farlar, araç durumu sürüşe hazır (`FAHREN`) bildirildiğinde iki saniyede
 aydınlanır; bilinmeyen veya 60 saniyeden eski durumda söner. Bu dekoratif
@@ -178,11 +182,12 @@ Renderer belgelerine göre ID8 HUD hedefi BMW'nin hız
 çubuğunun üzerindedir; BMW'nin kendi hız ve uyarılarını esas alın. ID8'de
 BMW listeleri, navigasyon ve uyarılara yol verme davranışı doğrulanmamıştır.
 
-İsteğe bağlı **iX sade** HUD görünümü, seçilen ek hızın yanına ince mavi
-çizgiler ekler; dekoratif araç resmi veya yol nesnesi çizmez. Varsayılan
-görünüm değişmez. Tasarım 2D'dir; örnek görseldeki araç ve gerçek 3D model
-HUD'a aktarılmamıştır. Mevcut katmanın konumu ve BMW içeriğiyle çakışması
-iX'te doğrulanmadığı için yalnızca park halinde değerlendirin.
+Varsayılan HUD görünümü **iX sade** olarak ayarlanmıştır; seçilen ek hızın
+yanına ince mavi çizgiler ekler ve araç/yol resmi çizmez. Yeni kurulumlarda
+bu görünüm seçilir; mevcut kurulumlarda kayıtlı ayar korunabilir, gerekirse
+uygulama ayarlarından **iX sade** seçin. Tasarım 2D'dir; örnek görseldeki
+araç ve gerçek 3D model HUD'a aktarılmamıştır. Mevcut katmanın konumu ve BMW
+içeriğiyle çakışması iX'te doğrulanmadığı için yalnızca park halinde değerlendirin.
 
 BMW'nin kendi iX HUD'u donanıma bağlı olarak hız, hız sınırı, navigasyon ve
 sürüş destek uyarıları gösterebilir; bu uygulama bu özellikleri sağlamaz veya
@@ -220,10 +225,10 @@ node apps/ix-hud/tests/test-battery.js
 node apps/ix-hud/tests/test-battery-protocol.js /path/to/idrive7-apps/kit/runtime/readonly-diag.js
 node apps/ix-hud/tests/test-hud-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
 node apps/ix-hud/tests/test-widget-layout.js /path/to/idrive7-apps/kit/runtime/canvas.js
-python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.3.1
+python3 apps/ix-hud/build.py --kit-checkout /path/to/idrive7-apps --output .local/ix-hud-0.3.2
 ```
 
-`.local/ix-hud-0.3.1/sayka_ix_display@0.3.1.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
+`.local/ix-hud-0.3.2/sayka_ix_display@0.3.2.tgz` ve `catalog.json` üretilir. Build, geçici bir SDK
 yer tutucusu kullanıp onu arşivden çıkarır; BMW SDK kodu paketlenmez. MGU
 Store uygun SDK'yı araçtaki bir BMW uygulamasından sağlamalıdır. Bu işlem Store
 veya araç uyumluluğu testi değildir. App kit'in MIT lisansı ve kendi

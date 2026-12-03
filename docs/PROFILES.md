@@ -31,6 +31,19 @@ prove visible rendering.
 | G26 BMW | G026BEV / bmw | A6B1 007_023_004 / BMW shared | AED4 007_023_004 / G26BEV | profiles/g26 |
 | iX xDrive40 i20 (coding scaffold only) | I20 / bmw_i | not wired; requires iX-specific resources | not wired | profiles/ix40 |
 
+The supplied BimmerUtility `InitialBU_FA.xml` identifies an iX xDrive40/I20.
+The profile's electric powertrain and BMW i identity align with that model;
+its ECE navigation and kilometre-unit settings are consistent with the
+European-market configuration. Those HMI settings are not literal FA coding
+entries. No extra feature flags are inferred from the option list. This FA is
+a vehicle-order snapshot, not a runtime log or an ECU coding-data file, and it
+does not supply the missing iX HMI or vehicle graphics resources. Paint code
+`0C57` sets the HUD illustration to an approximate Aventurin Red palette, not
+an exact paint render. The accompanying NCD needs matching CAFD metadata to
+decode, so it was not imported or used to change ECU coding. Keep the iX launch
+guard in place. The VIN, full option list and raw NCD are not copied into the
+repository.
+
 The launcher rejects the iX scaffold until its iX-specific vehicle and graphics
 resources are implemented and verified. It must not be presented with G26
 vehicle assets as if they were iX assets.

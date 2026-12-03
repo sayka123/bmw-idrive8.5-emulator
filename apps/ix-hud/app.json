@@ -2,7 +2,7 @@
   "id": "sayka_ix_display",
   "title": "iX40 HUD",
   "description": "Deneysel iDrive 8 HUD ve on gosterge gorunumleri",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "vendor": "sayka",
   "loggingId": "IXHD",
   "iconGlyph": "gforce",
@@ -54,7 +54,7 @@
   ],
   "settings": [
     {"key": "hud", "label": "HUD (deneysel)", "type": "bool", "default": false},
-    {"key": "hudStyle", "label": "HUD gorunumu", "type": "choice", "default": "i7",
+    {"key": "hudStyle", "label": "HUD gorunumu", "type": "choice", "default": "ix",
      "options": [["i7", "i7 esintili"], ["modern", "Modern"], ["classic", "Klasik"], ["ix", "iX sade"]]},
     {"key": "hudSize", "label": "HUD boyutu", "type": "choice", "default": "standard",
      "options": [["standard", "Standart"], ["compact", "Kompakt"]]},

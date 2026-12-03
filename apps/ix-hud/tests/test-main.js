@@ -43,11 +43,13 @@ class Battery {
 const drawnText = [];
 const drawnColors = [];
 const drawnRects = [];
+const drawnFills = [];
 const drawnLines = [];
 const canvas = { clear() { return this; }, gradientRect() { return this; }, card() { return this; },
     roundRect() { return this; },
     fillRect(x, y, w, h, color) { drawnRects.push({ x, y, w, h, color }); return this; },
-    fill() { return this; }, polyline(points, width, color) { drawnLines.push({ points, width, color }); return this; }, arc() { return this; },
+    fill(points, color) { drawnFills.push(color); return this; },
+    polyline(points, width, color) { drawnLines.push({ points, width, color }); return this; }, arc() { return this; },
     text(value, x, y, size, color) { drawnText.push(value); drawnColors.push({ value, x, y, size, color }); } };
 const ctx = {
     ui: { image: () => imagePromise || Promise.resolve(), onVisible: (fn) => { visible = fn; } },
@@ -130,6 +132,8 @@ started.then(async () => {
     assert.ok(drawnText.includes('KAPALI'));
     assert.ok(drawnText.includes('HARITA BAGLI DEGIL'));
     assert.ok(drawnText.includes('DIS HAVA  -- C'));
+    for (const color of ['#732838', '#8a3144', '#421720', '#4a1922', '#a43d50'])
+        assert.ok(drawnFills.includes(color), 'missing FA-based paint color ' + color);
     const gearShown = (value) => drawnColors.some((entry) => entry.value === value &&
         entry.x === 1240 && entry.y === 490 && entry.size === 64);
     assert.ok(gearShown('--'));
@@ -167,7 +171,7 @@ started.then(async () => {
     const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '../app.json'), 'utf8'));
     assert.strictEqual(spec.title, 'iX40 HUD');
     assert.strictEqual(spec.screens[0].title, 'iX40 HUD');
-    assert.strictEqual(spec.settings.find((entry) => entry.key === 'hudStyle').default, 'i7');
+    assert.strictEqual(spec.settings.find((entry) => entry.key === 'hudStyle').default, 'ix');
     assert.strictEqual(spec.settings.find((entry) => entry.key === 'speedUnit').default, 'kmh');
     assert.strictEqual(overlay, undefined);
     for (const [speed, visible] of [[149, false], [150, true], [151, true], [0, false]]) {
