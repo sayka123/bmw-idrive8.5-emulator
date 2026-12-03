@@ -78,11 +78,13 @@ Matching your car is not required; the emulator only needs one consistent set.
 ```sh
 bash import.sh /path/to/psdzdata              # or a folder with the packages
 bash import.sh /path/to/folder --version 007_023_004   # pick a release
-bash start.sh ix40                            # BMW iX xDrive40 (default; experimental)
-bash start.sh                                  # iX40 when no argument is provided
+bash start.sh                                  # validated G26 profile by default
 bash start.sh g26                             # G26
 bash start.sh g80-m                            # G80 M (needs A6B2 + A691)
 ```
+
+The iX40/i20 coding scaffold is not launchable yet: iX-specific vehicle
+graphics are not wired, and the launcher refuses to substitute G26 assets.
 
 What it does:
 

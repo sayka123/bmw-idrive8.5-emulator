@@ -12,9 +12,9 @@ import tempfile
 STATE = pathlib.Path(os.environ.get('BMW_STATE', '/srv/bmw-idrive85/state'))
 TOOLS = pathlib.Path(os.environ.get('BMW_RUNTIME', '/srv/bmw-idrive85/source/runtime'))
 CONTAINER = os.environ.get('BMW_CONTAINER', 'bmw-idrive85')
-PROFILES = {'g80-m': 'g80lci-m', 'g26': 'g26', 'ix20': 'ix20'}
+PROFILES = {'g80-m': 'g80lci-m', 'g26': 'g26', 'ix20': 'ix20', 'ix40': 'ix40'}
 PRESETS = {'g80-m': 'full-g80.json', 'g26': 'full-g26.json', 'ix20': 'full-ix20.json', 'ix40': 'full-ix40.json'}
-ALIASES = {'ix40': 'ix20'}
+ALIASES = {'ix20': 'ix40'}
 
 
 def profile_defaults(name):
@@ -44,7 +44,7 @@ def write_json(destination, document):
 
 def identify(coding):
     if coding.get('SERIES') == 'I20' and coding.get('HMI_BRAND') == 'bmw_i':
-        return 'ix20'
+        return 'ix40'
     if coding.get('SERIES') == 'G080LCI' and coding.get('HMI_BRAND') == 'bmw_m':
         return 'g80-m'
     if coding.get('SERIES', 'G026BEV') == 'G026BEV' and coding.get('HMI_BRAND', 'bmw') == 'bmw':

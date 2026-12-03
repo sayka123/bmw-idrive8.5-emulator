@@ -135,7 +135,19 @@ def active_directory(state):
     profile = (state / 'logs/active-profile.txt').read_text().strip()
     if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', profile):
         raise ValueError('Invalid active runtime profile')
-    return profile, state / 'profiles' / profile / 'mock'
+    directory = state / 'profiles' / profile / 'mock'
+    if profile == 'ix40':
+        directory.mkdir(parents=True, exist_ok=True)
+        for legacy_profile in ('ix40-bmw', 'ix20'):
+            legacy = state / 'profiles' / legacy_profile / 'mock'
+            if not legacy.is_dir() or legacy.is_symlink():
+                continue
+            for name in ('state.json', 'state.txt', 'climate-feedback.txt', 'm-state.txt',
+                         'services.json', 'native-feedback.json', 'native-services.txt'):
+                source, destination = legacy / name, directory / name
+                if source.is_file() and not source.is_symlink() and not destination.exists():
+                    atomic_write(destination, source.read_text(encoding='utf-8'))
+    return profile, directory
 
 
 def status(state):

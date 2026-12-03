@@ -163,6 +163,14 @@ def load_coding(metadata, config):
     return normalized
 
 
+def profile_name(coding):
+    if coding['SERIES'] == 'I20' and coding.get('HMI_BRAND') == 'bmw_i':
+        return 'ix40'
+    prefix = {'G080': 'g80', 'G080LCI': 'g80lci', 'G082LCI': 'g82lci'}.get(coding['SERIES'])
+    m = coding.get('HMI_BRAND') == 'bmw_m'
+    return f"{prefix}-{'m' if m else 'bmw'}" if prefix else ('g26-m' if m else 'g26')
+
+
 def save_coding(metadata, config, overrides):
     previous = config.read_text() if config.exists() else None
     with tempfile.NamedTemporaryFile(mode='w', dir=config.parent, delete=False) as stream:
@@ -210,9 +218,7 @@ def main():
             if options.command == 'geometry':
                 print(coding['DISPLAY_RES_WIDTH'], coding['DISPLAY_RES_HEIGHT'])
             elif options.command == 'profile':
-                prefix = {'G080': 'g80', 'G080LCI': 'g80lci', 'G082LCI': 'g82lci', 'I20': 'ix40'}.get(coding['SERIES'])
-                m = coding.get('HMI_BRAND') == 'bmw_m'
-                print(f"{prefix}-{'m' if m else 'bmw'}" if prefix else ('g26-m' if m else 'g26'))
+                print(profile_name(coding))
             elif options.command == 'effective':
                 print(json.dumps(coding, indent=2))
             else:

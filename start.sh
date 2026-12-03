@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
+profile="${1:-g26}"
+case "$profile" in current|g26|g80-m|ix20|ix40) ;; *) echo 'Usage: bash start.sh [g26|g80-m]' >&2; exit 2 ;; esac
+case "$profile" in
+    ix20|ix40)
+        printf 'The iX profile is only a coding scaffold: iX-specific vehicle graphics are not wired. Refusing to substitute G26 assets; use g26 or g80-m.\n' >&2
+        exit 6
+        ;;
+esac
 bash "$here/doctor.sh"
 source "$here/scripts/common.sh"
-profile="${1:-ix40}"
-case "$profile" in current|g26|g80-m|ix20|ix40) ;; *) echo 'Usage: bash start.sh [ix40|ix20|g26|g80-m]' >&2; exit 2 ;; esac
 python3 "$ROOT/tools/boot_splash.py" stop "$ROOT" "$VIEWER_PORT"
 if [[ -f "$ROOT/.local/tunnel.pid" ]]; then
     previous="$(cat "$ROOT/.local/tunnel.pid")"

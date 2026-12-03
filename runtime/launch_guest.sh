@@ -16,6 +16,10 @@ if [[ "$mode" == mesa-g26 ]]; then
     coding_flags="$(python3 /mnt/hmi8-lab/cafd.py flags --config "$coding_config")"
     read -r width height < <(python3 /mnt/hmi8-lab/cafd.py geometry --config "$coding_config")
     profile="$(python3 /mnt/hmi8-lab/cafd.py profile --config "$coding_config")"
+    if [[ "$profile" == ix40 ]]; then
+        printf 'The iX profile is only a coding scaffold: iX-specific vehicle graphics are not wired. Refusing to substitute G26 assets.\n' >&2
+        exit 6
+    fi
 fi
 exec 9>/srv/hmi8-lab/launch.lock
 if ! flock -n 9; then
@@ -52,6 +56,10 @@ mount --make-rprivate /
 if [[ "$mode" == mesa-g26 ]]; then
     profile_state="/srv/hmi8-lab/profiles/$profile"
     for area in public personal; do
+        if [[ "$profile" == ix40 && -d /srv/hmi8-lab/profiles/ix40-bmw/"$area" ]]; then
+            mkdir -p "$profile_state/$area"
+            cp -an "/srv/hmi8-lab/profiles/ix40-bmw/$area/." "$profile_state/$area/"
+        fi
         if [[ ! -d "$profile_state/$area" ]]; then
             mkdir -p "$profile_state"
             cp -a "$root/var/opt/$area" "$profile_state/$area" 2>/dev/null || mkdir -p "$profile_state/$area"
