@@ -10,12 +10,17 @@ import tarfile
 import tempfile
 import zlib
 from pathlib import Path
+from urllib.parse import urlsplit
 
 APP = Path(__file__).resolve().parent
 SPEC = json.loads((APP / "app.json").read_text(encoding="utf-8"))
 
 
-def build(kit_checkout, output, image=None, full_image=False):
+def build(kit_checkout, output, image=None, full_image=False, catalog_artifact_url=None):
+    if catalog_artifact_url is not None:
+        parsed_url = urlsplit(catalog_artifact_url)
+        if parsed_url.scheme != "https" or not parsed_url.netloc:
+            raise SystemExit("GitHub katalog yayini icin --artifact-url mutlak HTTPS adresi olmalidir")
     kit = kit_checkout.resolve() / "kit"
     if not (kit / "tools" / "build.py").is_file():
         raise SystemExit("App kit bulunamadi: --kit-checkout idrive7-apps kok dizini olmali")
@@ -112,7 +117,7 @@ def build(kit_checkout, output, image=None, full_image=False):
                 "name": artifact.name,
                 "size": artifact.stat().st_size,
                 "sha256": digest.hexdigest(),
-                "url": artifact.name
+                "url": catalog_artifact_url or artifact.name
             }
         }]
     }
@@ -127,7 +132,8 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=APP.parent.parent / ".local" / "ix-hud")
     parser.add_argument("--image", type=Path, help="Local personal-use image to include in this build (requires Pillow)")
     parser.add_argument("--full-image", action="store_true", help="Use the local image as a full-screen application background")
+    parser.add_argument("--artifact-url", help="Absolute HTTPS asset URL for a GitHub catalog release; omit for USB catalogs")
     args = parser.parse_args()
     if args.full_image and args.image is None:
         parser.error("--full-image requires --image")
-    build(args.kit_checkout, args.output, args.image, args.full_image)
+    build(args.kit_checkout, args.output, args.image, args.full_image, args.artifact_url)
